@@ -43,6 +43,7 @@ import "./index.css";
 import "./nexus/nexus.css";
 import "./nexus/chat-header.css";
 import "./nexus/theme-overrides.css";
+import "./nexus/settings.css";
 
 initPluginBridge(React, ReactDOM);
 
