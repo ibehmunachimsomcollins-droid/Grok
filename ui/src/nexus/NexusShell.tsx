@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "@/lib/router";
-import { NexusModelSelector } from "./NexusModelSelector";
 import { NexusChatHeader } from "./NexusChatHeader";
+import { NexusSettingsPanel } from "./NexusSettingsPanel";
 import type { Agent, Issue } from "@paperclipai/shared";
 
 const SIDEBAR_LINKS: Array<{ to: string; label: string }> = [
   { to: "/chats", label: "Chats" },
   { to: "/agents/all", label: "Agents" },
   { to: "/activity", label: "Activity" },
-  { to: "/company/settings", label: "Settings" },
 ];
 
 export interface NexusShellProps {
@@ -39,11 +39,13 @@ function isLinkActive(pathname: string, to: string): boolean {
 /**
  * The Nexus app frame: full screen on mobile with a desktop sidebar at
  * >= 768px. The header carries the agent identity, status, model selector,
- * and New chat action; the main area hosts the conversation (or any wrapped
- * surface); the optional input bar stays pinned to the bottom.
+ * and New chat action. Settings opens a slide-over panel from the sidebar
+ * (desktop) or the bottom nav (mobile), so there is exactly one obvious
+ * Settings place everywhere.
  */
 export function NexusShell({ title, agent, conversationIssue, ensureIssue, children, input }: NexusShellProps) {
   const { pathname } = useLocation();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <div className="nexus-root">
@@ -58,7 +60,15 @@ export function NexusShell({ title, agent, conversationIssue, ensureIssue, child
             {link.label}
           </Link>
         ))}
+        <button
+          type="button"
+          className="nexus-sidebar-item nexus-sidebar-item--button"
+          onClick={() => setSettingsOpen(true)}
+        >
+          Settings
+        </button>
       </aside>
+      {settingsOpen && <NexusSettingsPanel onClose={() => setSettingsOpen(false)} />}
       <div className="nexus-shell-column">
         {agent ? (
           <NexusChatHeader
