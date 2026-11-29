@@ -50,7 +50,7 @@ const config = {
   storage: { provider: "local_disk", localDisk: { baseDir: path.join(home, "instances", "default", "data", "storage") }, s3: { bucket: "paperclip", region: "us-east-1", prefix: "", forcePathStyle: false } },
   secrets: { provider: "local_encrypted", strictMode: true, localEncrypted: { keyFilePath: path.join(home, "instances", "default", "secrets", "master.key") } }
 };
-fs.writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
+writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
 console.log("Render startup: wrote persistent Paperclip configuration from environment.");
 
 // The agent-run setup path opens the secrets key store read-only and fails the
