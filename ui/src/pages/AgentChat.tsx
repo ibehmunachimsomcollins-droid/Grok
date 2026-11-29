@@ -138,7 +138,7 @@ export function AgentChat() {
       <p className="text-sm text-muted-foreground">Loading conversation…</p>
     );
   return (
-    <NexusShell title={agent.name} agent={agent}>
+    <NexusShell title={agent.name} agent={agent} conversationIssue={chat.data ?? null} ensureIssue={ensureIssue}>
       {greetingError && <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
         <span>{greetingError}</span>
         <Button variant="outline" size="sm" onClick={() => setGreetingAttempt(attempt => attempt + 1)}>Retry welcome</Button>
