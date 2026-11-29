@@ -1,4 +1,4 @@
-/* Nexus chat header — identity block (avatar + name) and actions row.
+/* Nexus chat header — identity block (avatar + name + status) and actions row.
    Doubles as the shell's top bar when an agent is present, so it is sticky
    like the plain header it replaces. */
 .nexus-chat-header {
@@ -26,12 +26,39 @@
 }
 
 .nexus-chat-header-name {
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   font-size: 1rem;
   color: var(--nexus-text);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Agent status: a small dot + plain-English label next to the name. */
+.nexus-status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--status-agent-idle, #B8B8B8);
+  flex-shrink: 0;
+}
+
+.nexus-status-dot--running {
+  background: var(--status-agent-running, #E5E5E5);
+  animation: nexus-status-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes nexus-status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.nexus-status-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--nexus-text-muted);
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -42,13 +69,13 @@
   flex-shrink: 0;
 }
 
-/* New chat — a pill beside the model selector. Sends the platform's /new
-   conversation reset, so it matches the model pill's styling. */
+/* New chat — a pill beside the model selector, styled like the model pill.
+   Sends the platform's /new conversation reset. */
 .nexus-new-chat-button {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.35rem 0.9rem;
+  padding: 0.4rem 0.9rem;
   border-radius: 9999px;
   border: 1px solid var(--nexus-border);
   background: var(--nexus-bg);
@@ -56,16 +83,16 @@
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: border-color 120ms ease, box-shadow 240ms ease;
+  transition: border-color 120ms ease, background 120ms ease;
 }
 
 .nexus-new-chat-button:hover:not(:disabled),
 .nexus-new-chat-button:focus-visible {
   border-color: var(--nexus-accent);
+  background: var(--nexus-glow);
   outline: none;
-  box-shadow: 0 0 12px var(--nexus-glow);
 }
 
 .nexus-new-chat-button:disabled {
