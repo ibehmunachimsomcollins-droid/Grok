@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "@/lib/router";
+import { NexusModelSelector } from "./NexusModelSelector";
 import { NexusChatHeader } from "./NexusChatHeader";
 import type { Agent, Issue } from "@paperclipai/shared";
 
@@ -14,7 +15,7 @@ export interface NexusShellProps {
   /** Bold title shown in the header when no agent is provided. */
   title: string;
   /** The agent driving this conversation; swaps the plain title for the
-   * identity header (avatar + name + model selector). */
+   * identity header (avatar + name + status + model selector). */
   agent?: Agent;
   /** The persisted conversation for this agent, when one already exists. */
   conversationIssue?: Issue | null;
@@ -37,9 +38,9 @@ function isLinkActive(pathname: string, to: string): boolean {
 
 /**
  * The Nexus app frame: full screen on mobile with a desktop sidebar at
- * >= 768px. The header carries the agent identity and model selector, the
- * main area hosts the conversation (or any wrapped surface), and the optional
- * input bar stays pinned to the bottom.
+ * >= 768px. The header carries the agent identity, status, model selector,
+ * and New chat action; the main area hosts the conversation (or any wrapped
+ * surface); the optional input bar stays pinned to the bottom.
  */
 export function NexusShell({ title, agent, conversationIssue, ensureIssue, children, input }: NexusShellProps) {
   const { pathname } = useLocation();
@@ -60,7 +61,11 @@ export function NexusShell({ title, agent, conversationIssue, ensureIssue, child
       </aside>
       <div className="nexus-shell-column">
         {agent ? (
-          <NexusChatHeader agent={agent} issue={conversationIssue} ensureIssue={ensureIssue ?? (async () => { throw new Error("No conversation resolver"); })} />
+          <NexusChatHeader
+            agent={agent}
+            issue={conversationIssue}
+            ensureIssue={ensureIssue ?? (async () => { throw new Error("No conversation resolver"); })}
+          />
         ) : (
           <header className="nexus-header">
             <h1 className="nexus-header-title">{title}</h1>
