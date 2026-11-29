@@ -19,17 +19,23 @@ function formatTime(iso: string): string {
 
 export interface NexusChatMessagesProps {
   messages: NexusMessage[];
+  /** Optional callback when a suggestion chip is clicked. */
+  onSuggestion?: (text: string) => void;
 }
 
+const SUGGESTIONS = [
+  { icon: "⚡", label: "Explain something" },
+  { icon: "□", label: "Create a task" },
+  { icon: "▓", label: "Get insights" },
+  { icon: "+", label: "More…" },
+];
+
 /**
- * Renders a Nexus conversation: user bubbles on the right with a surface card,
- * agent text on the left with no background, faint timestamps below each
- * message, and a blinking caret on the message that is still streaming.
+ * Renders a Nexus conversation with Orbit-style empty state.
  */
-export function NexusChatMessages({ messages }: NexusChatMessagesProps) {
+export function NexusChatMessages({ messages, onSuggestion }: NexusChatMessagesProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Keep the newest message visible as content streams in.
   useEffect(() => {
     const node = scrollRef.current;
     if (node) node.scrollTop = node.scrollHeight;
@@ -39,8 +45,22 @@ export function NexusChatMessages({ messages }: NexusChatMessagesProps) {
     return (
       <div className="nexus-chat" ref={scrollRef}>
         <div className="nexus-empty">
-          <p className="nexus-empty-title">Nothing here yet.</p>
-          <p className="nexus-empty-body">Say hello to get started.</p>
+          <div className="nexus-empty-logo" aria-hidden="true">◎</div>
+          <h2 className="nexus-empty-title">Hello!</h2>
+          <p className="nexus-empty-body">How can I help you today?</p>
+          <div className="nexus-empty-actions">
+            {SUGGESTIONS.map(item => (
+              <button
+                key={item.label}
+                type="button"
+                className="nexus-empty-chip"
+                onClick={() => onSuggestion?.(item.label)}
+              >
+                <span className="nexus-empty-chip-icon" aria-hidden="true">{item.icon}</span>
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     );
