@@ -1,6 +1,4 @@
-/* Nexus chat header — identity block (avatar + name + status) and actions row.
-   Doubles as the shell's top bar when an agent is present, so it is sticky
-   like the plain header it replaces. */
+/* Nexus chat header — Orbit-aligned identity block */
 .nexus-chat-header {
   position: sticky;
   top: 0;
@@ -9,56 +7,30 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.6rem 1rem;
-  border-bottom: 1px solid var(--nexus-border);
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--nexus-border-subtle);
   background: var(--nexus-bg);
 }
 
 .nexus-chat-header-identity {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.65rem;
   min-width: 0;
 }
 
 .nexus-chat-header-avatar {
   flex-shrink: 0;
+  border-radius: 9999px;
 }
 
 .nexus-chat-header-name {
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  font-size: 0.95rem;
   color: var(--nexus-text);
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Agent status: a small dot + plain-English label next to the name. */
-.nexus-status-dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 9999px;
-  background: var(--status-agent-idle, #B8B8B8);
-  flex-shrink: 0;
-}
-
-.nexus-status-dot--running {
-  background: var(--status-agent-running, #E5E5E5);
-  animation: nexus-status-pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes nexus-status-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-
-.nexus-status-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--nexus-text-muted);
-  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -67,35 +39,4 @@
   align-items: center;
   gap: 0.5rem;
   flex-shrink: 0;
-}
-
-/* New chat — a pill beside the model selector, styled like the model pill.
-   Sends the platform's /new conversation reset. */
-.nexus-new-chat-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.9rem;
-  border-radius: 9999px;
-  border: 1px solid var(--nexus-border);
-  background: var(--nexus-bg);
-  color: var(--nexus-text);
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
-}
-
-.nexus-new-chat-button:hover:not(:disabled),
-.nexus-new-chat-button:focus-visible {
-  border-color: var(--nexus-accent);
-  background: var(--nexus-glow);
-  outline: none;
-}
-
-.nexus-new-chat-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
 }
