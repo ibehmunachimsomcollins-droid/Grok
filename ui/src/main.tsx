@@ -64,7 +64,7 @@ function MutationErrorToastBridge() {
   useEffect(() => {
     pushMutationErrorToast = pushToast;
     return () => {
-      if (pushMutationErrorToast === pushMutationErrorToast) pushMutationErrorToast = null;
+      if (pushMutationErrorToast === pushToast) pushMutationErrorToast = null;
     };
   }, [pushToast]);
   return null;
