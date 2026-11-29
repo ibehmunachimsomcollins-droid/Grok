@@ -1,26 +1,20 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
 import { Link, useLocation } from "@/lib/router";
+import { NexusModelSelector } from "./NexusModelSelector";
 import { NexusChatHeader } from "./NexusChatHeader";
-import { NexusSettingsPanel } from "./NexusSettingsPanel";
-import type { Agent, Issue } from "@paperclipai/shared";
+import type { Agent } from "@paperclipai/shared";
 
-const SIDEBAR_LINKS: Array<{ to: string; label: string }> = [
-  { to: "/chats", label: "Chats" },
-  { to: "/agents/all", label: "Agents" },
-  { to: "/activity", label: "Activity" },
+const SIDEBAR_LINKS: Array<{ to: string; label: string; icon: string }> = [
+  { to: "/chats", label: "Chat History", icon: "⏱" },
+  { to: "/company/settings", label: "Settings", icon: "⚙" },
 ];
 
 export interface NexusShellProps {
   /** Bold title shown in the header when no agent is provided. */
   title: string;
   /** The agent driving this conversation; swaps the plain title for the
-   * identity header (avatar + name + status + model selector). */
+   * identity header (avatar + name + model selector). */
   agent?: Agent;
-  /** The persisted conversation for this agent, when one already exists. */
-  conversationIssue?: Issue | null;
-  /** Resolves the conversation id for the agent chat, creating it on first use. */
-  ensureIssue?: () => Promise<Issue>;
   /** Main chat area content. */
   children?: ReactNode;
   /** Bottom input bar, e.g. <NexusChatInput />. */
@@ -28,8 +22,6 @@ export interface NexusShellProps {
 }
 
 function isLinkActive(pathname: string, to: string): boolean {
-  // Compare the company-relative tail of the current path against the target
-  // route, tolerating the optional leading company-prefix segment.
   const target = to.split("/").filter(Boolean);
   const segments = pathname.split("/").filter(Boolean);
   const start = segments.length > target.length ? segments.length - target.length : 0;
@@ -37,45 +29,53 @@ function isLinkActive(pathname: string, to: string): boolean {
 }
 
 /**
- * The Nexus app frame: full screen on mobile with a desktop sidebar at
- * >= 768px. The header carries the agent identity, status, model selector,
- * and New chat action. Settings opens a slide-over panel from the sidebar
- * (desktop) or the bottom nav (mobile), so there is exactly one obvious
- * Settings place everywhere.
+ * The Nexus app frame — Orbit-inspired dark luxury layout.
+ * Full screen on mobile with a desktop sidebar at >= 768px.
  */
-export function NexusShell({ title, agent, conversationIssue, ensureIssue, children, input }: NexusShellProps) {
+export function NexusShell({ title, agent, children, input }: NexusShellProps) {
   const { pathname } = useLocation();
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <div className="nexus-root">
       <aside className="nexus-sidebar" aria-label="Nexus navigation">
-        <p className="nexus-sidebar-title">Nexus</p>
+        <div className="nexus-sidebar-brand">
+          <div className="nexus-sidebar-logo" aria-hidden="true">◎</div>
+          <div className="nexus-sidebar-brand-text">
+            <span className="nexus-sidebar-brand-name">Nexus</span>
+            <span className="nexus-sidebar-brand-sub">AI Agent</span>
+          </div>
+        </div>
+
+        <Link to="/chats" className="nexus-sidebar-new">
+          <span aria-hidden="true">□</span>
+          New Chat
+        </Link>
+
         {SIDEBAR_LINKS.map(link => (
           <Link
             key={link.to}
             to={link.to}
             className={`nexus-sidebar-item${isLinkActive(pathname, link.to) ? " nexus-sidebar-item--active" : ""}`}
           >
+            <span className="nexus-sidebar-item-icon" aria-hidden="true">{link.icon}</span>
             {link.label}
           </Link>
         ))}
-        <button
-          type="button"
-          className="nexus-sidebar-item nexus-sidebar-item--button"
-          onClick={() => setSettingsOpen(true)}
-        >
-          Settings
-        </button>
+
+        <div className="nexus-sidebar-spacer" />
+
+        <div className="nexus-sidebar-status">
+          <span className="nexus-sidebar-status-dot" aria-hidden="true" />
+          <div className="nexus-sidebar-status-text">
+            <span className="nexus-sidebar-status-label">Agent Online</span>
+            <span className="nexus-sidebar-status-sub">Ready to help you</span>
+          </div>
+        </div>
       </aside>
-      {settingsOpen && <NexusSettingsPanel onClose={() => setSettingsOpen(false)} />}
+
       <div className="nexus-shell-column">
         {agent ? (
-          <NexusChatHeader
-            agent={agent}
-            issue={conversationIssue}
-            ensureIssue={ensureIssue ?? (async () => { throw new Error("No conversation resolver"); })}
-          />
+          <NexusChatHeader agent={agent} />
         ) : (
           <header className="nexus-header">
             <h1 className="nexus-header-title">{title}</h1>
