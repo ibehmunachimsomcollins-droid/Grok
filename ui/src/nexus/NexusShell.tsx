@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "@/lib/router";
 import { NexusChatHeader } from "./NexusChatHeader";
-import type { Agent } from "@paperclipai/shared";
+import type { Agent, Issue } from "@paperclipai/shared";
 
 const SIDEBAR_LINKS: Array<{ to: string; label: string }> = [
   { to: "/chats", label: "Chats" },
@@ -16,6 +16,10 @@ export interface NexusShellProps {
   /** The agent driving this conversation; swaps the plain title for the
    * identity header (avatar + name + model selector). */
   agent?: Agent;
+  /** The persisted conversation for this agent, when one already exists. */
+  conversationIssue?: Issue | null;
+  /** Resolves the conversation id for the agent chat, creating it on first use. */
+  ensureIssue?: () => Promise<Issue>;
   /** Main chat area content. */
   children?: ReactNode;
   /** Bottom input bar, e.g. <NexusChatInput />. */
@@ -37,7 +41,7 @@ function isLinkActive(pathname: string, to: string): boolean {
  * main area hosts the conversation (or any wrapped surface), and the optional
  * input bar stays pinned to the bottom.
  */
-export function NexusShell({ title, agent, children, input }: NexusShellProps) {
+export function NexusShell({ title, agent, conversationIssue, ensureIssue, children, input }: NexusShellProps) {
   const { pathname } = useLocation();
 
   return (
@@ -56,7 +60,7 @@ export function NexusShell({ title, agent, children, input }: NexusShellProps) {
       </aside>
       <div className="nexus-shell-column">
         {agent ? (
-          <NexusChatHeader agent={agent} />
+          <NexusChatHeader agent={agent} issue={conversationIssue} ensureIssue={ensureIssue ?? (async () => { throw new Error("No conversation resolver"); })} />
         ) : (
           <header className="nexus-header">
             <h1 className="nexus-header-title">{title}</h1>
