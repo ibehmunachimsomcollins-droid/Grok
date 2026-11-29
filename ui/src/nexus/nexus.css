@@ -1,14 +1,16 @@
-/* Nexus — dark luxury UI layer for the Paperclip board.
-   All tokens are scoped to .nexus-root; every class is prefixed .nexus-. */
+/* NEXUS — premium monochromatic workspace layer.
+   Colors read from the global design tokens (theme-overrides.css) so the chat
+   follows the app-wide theme. Layout classes stay prefixed .nexus-. */
 
 .nexus-root {
-  --nexus-bg: #0e0e0f;
-  --nexus-surface: #1a1a1d;
-  --nexus-border: #2a2a2e;
-  --nexus-text: #e8e6e1;
-  --nexus-text-muted: #9e9b96;
-  --nexus-accent: #c8c8d0;
-  --nexus-glow: rgba(200, 200, 208, 0.08);
+  --nexus-bg: var(--background, #202124);
+  --nexus-surface: var(--card, #303134);
+  --nexus-border: var(--border, #45464A);
+  --nexus-text: var(--foreground, #F5F5F5);
+  --nexus-text-muted: var(--muted-foreground, #B8B8B8);
+  --nexus-accent: var(--primary, #E5E5E5);
+  --nexus-elevated: var(--muted-highlight, #38393D);
+  --nexus-glow: rgba(245, 245, 245, 0.06);
 
   color: var(--nexus-text);
   background: var(--nexus-bg);
@@ -42,9 +44,9 @@
 }
 
 .nexus-header-title {
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-size: 1.05rem;
   color: var(--nexus-text);
   margin: 0;
   overflow: hidden;
@@ -88,10 +90,10 @@
 }
 
 .nexus-empty-title {
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   color: var(--nexus-text);
-  font-size: 1.1rem;
+  font-size: 1.15rem;
   margin: 0;
 }
 
@@ -118,13 +120,13 @@
 .nexus-message-body {
   font-weight: 400;
   font-size: 0.95rem;
-  line-height: 1.6;
+  line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .nexus-message--user .nexus-message-body {
-  background: var(--nexus-surface);
+  background: var(--nexus-elevated);
   border: 1px solid var(--nexus-border);
   padding: 0.75rem 1rem;
   border-radius: 1.25rem 1.25rem 0.35rem 1.25rem;
@@ -132,50 +134,49 @@
 
 .nexus-message--agent .nexus-message-body {
   background: transparent;
+  border: none;
   padding: 0;
 }
 
-.nexus-message-time {
-  margin-top: 0.35rem;
-  font-size: 0.7rem;
-  color: var(--nexus-text-muted);
-  letter-spacing: 0.02em;
-}
-
 .nexus-message--streaming .nexus-message-body::after {
-  content: "";
-  display: inline-block;
-  width: 0.45rem;
-  height: 1.05em;
-  margin-left: 0.15rem;
-  vertical-align: text-bottom;
-  background: var(--nexus-accent);
+  content: "▍";
+  color: var(--nexus-accent);
   animation: nexus-caret-blink 1s steps(1) infinite;
+  margin-left: 1px;
 }
 
 @keyframes nexus-caret-blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.nexus-message-time {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--nexus-text-muted);
+  opacity: 0.7;
+  margin-top: 0.35rem;
 }
 
 /* Input bar */
 .nexus-input {
-  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--nexus-border);
   background: var(--nexus-bg);
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  position: sticky;
+  bottom: 0;
 }
 
 .nexus-input-row {
   display: flex;
   align-items: flex-end;
   gap: 0.5rem;
-  max-width: 46rem;
-  margin: 0 auto;
 }
 
 .nexus-input-attach {
-  width: 2.5rem;
-  height: 2.5rem;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -184,43 +185,49 @@
   background: transparent;
   color: var(--nexus-text-muted);
   cursor: pointer;
-  flex-shrink: 0;
-  font-size: 1.1rem;
-  transition: color 120ms ease, border-color 120ms ease;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
 }
 
-.nexus-input-attach:hover:not(:disabled),
+.nexus-input-attach:hover,
 .nexus-input-attach:focus-visible {
   color: var(--nexus-text);
   border-color: var(--nexus-accent);
+  background: var(--nexus-glow);
   outline: none;
 }
 
 .nexus-input-field {
   flex: 1;
-  min-height: 2.5rem;
-  max-height: 10rem;
-  resize: none;
-  overflow-y: auto;
+  min-height: 2.75rem;
+  max-height: calc(0.95rem * 1.65 * 5 + 1.6rem); /* ~5 lines */
   padding: 0.6rem 0.9rem;
-  border-radius: 1.25rem;
+  border-radius: 1.35rem;
   border: 1px solid var(--nexus-border);
   background: var(--nexus-surface);
   color: var(--nexus-text);
   font-family: inherit;
   font-size: 0.95rem;
-  line-height: 1.4;
+  font-weight: 500;
+  line-height: 1.6;
+  resize: none;
+  overflow-y: auto;
+  transition: border-color 120ms ease;
+}
+
+.nexus-input-field::placeholder {
+  color: var(--nexus-text-muted);
+  font-weight: 400;
 }
 
 .nexus-input-field:focus {
   outline: none;
   border-color: var(--nexus-accent);
-  box-shadow: 0 0 0 2px var(--nexus-glow);
 }
 
 .nexus-input-send {
-  width: 2.5rem;
-  height: 2.5rem;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -229,7 +236,7 @@
   background: transparent;
   color: var(--nexus-text-muted);
   cursor: pointer;
-  transition: color 120ms ease, border-color 120ms ease, box-shadow 240ms ease, background 240ms ease;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
 }
 
 .nexus-input-send:disabled {
@@ -238,9 +245,9 @@
 }
 
 .nexus-input-send--active {
-  color: var(--nexus-accent);
+  color: var(--nexus-bg);
+  background: var(--nexus-accent);
   border-color: var(--nexus-accent);
-  box-shadow: 0 0 14px var(--nexus-glow), inset 0 0 8px var(--nexus-glow);
 }
 
 /* Model selector */
@@ -248,7 +255,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.35rem 0.9rem;
+  padding: 0.4rem 0.9rem;
   border-radius: 9999px;
   border: 1px solid var(--nexus-border);
   background: var(--nexus-bg);
@@ -256,16 +263,16 @@
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: border-color 120ms ease, box-shadow 240ms ease;
+  transition: border-color 120ms ease, background 120ms ease;
 }
 
 .nexus-model-pill:hover,
 .nexus-model-pill:focus-visible {
   border-color: var(--nexus-accent);
+  background: var(--nexus-glow);
   outline: none;
-  box-shadow: 0 0 12px var(--nexus-glow);
 }
 
 .nexus-model-dot {
@@ -284,25 +291,27 @@
   border-radius: 0.9rem;
   border: 1px solid var(--nexus-border);
   background: var(--nexus-surface);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  z-index: 30;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  z-index: 20;
 }
 
 .nexus-model-menu-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   width: 100%;
-  padding: 0.5rem 0.65rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.6rem;
   border: none;
-  border-radius: 0.55rem;
   background: transparent;
   color: var(--nexus-text);
   font-family: inherit;
   font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease;
 }
 
 .nexus-model-menu-item:hover,
@@ -311,16 +320,47 @@
   outline: none;
 }
 
+.nexus-model-menu-item[aria-selected="true"] {
+  background: var(--nexus-glow);
+}
+
 .nexus-model-menu-note {
-  padding: 0.5rem 0.65rem;
-  color: var(--nexus-text-muted);
+  padding: 0.5rem 0.6rem;
   font-size: 0.8rem;
-  font-weight: 500;
+  font-weight: 400;
+  color: var(--nexus-text-muted);
+  white-space: pre-line;
 }
 
 .nexus-model-selected-mark {
   margin-left: auto;
   color: var(--nexus-accent);
+}
+
+/* Agent status indicator */
+.nexus-status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--status-agent-idle, #B8B8B8);
+  flex-shrink: 0;
+}
+
+.nexus-status-dot--running {
+  background: var(--status-agent-running, #E5E5E5);
+  animation: nexus-status-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes nexus-status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.nexus-status-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--nexus-text-muted);
+  letter-spacing: 0.02em;
 }
 
 /* Mobile nav */
@@ -335,7 +375,7 @@
   gap: 0;
   padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--nexus-border);
-  background: rgba(14, 14, 15, 0.92);
+  background: color-mix(in srgb, var(--nexus-bg) 92%, transparent);
   backdrop-filter: blur(12px);
 }
 
@@ -352,14 +392,14 @@
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
-  padding: 0.35rem 0;
+  padding: 0.4rem 0;
   border: none;
   background: transparent;
   color: var(--nexus-text-muted);
   font-family: inherit;
-  font-size: 0.65rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
   text-decoration: none;
   transition: color 120ms ease;
 }
@@ -397,7 +437,7 @@
   }
 
   .nexus-sidebar-title {
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: 0.08em;
     font-size: 0.7rem;
     text-transform: uppercase;
@@ -408,14 +448,14 @@
 
   .nexus-sidebar-item {
     display: block;
-    padding: 0.55rem 0.75rem;
+    padding: 0.6rem 0.75rem;
     border-radius: 0.6rem;
     color: var(--nexus-text);
     font-size: 0.9rem;
     font-weight: 700;
     letter-spacing: 0.02em;
     text-decoration: none;
-    transition: background 120ms ease, box-shadow 240ms ease;
+    transition: background 120ms ease;
   }
 
   .nexus-sidebar-item:hover,
@@ -427,7 +467,6 @@
   .nexus-sidebar-item--active {
     background: var(--nexus-glow);
     color: var(--nexus-accent);
-    box-shadow: inset 0 0 10px var(--nexus-glow);
   }
 }
 
