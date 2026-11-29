@@ -41,3 +41,34 @@
   gap: 0.5rem;
   flex-shrink: 0;
 }
+
+/* New chat — a pill beside the model selector. Sends the platform's /new
+   conversation reset, so it matches the model pill's styling. */
+.nexus-new-chat-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid var(--nexus-border);
+  background: var(--nexus-bg);
+  color: var(--nexus-text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 120ms ease, box-shadow 240ms ease;
+}
+
+.nexus-new-chat-button:hover:not(:disabled),
+.nexus-new-chat-button:focus-visible {
+  border-color: var(--nexus-accent);
+  outline: none;
+  box-shadow: 0 0 12px var(--nexus-glow);
+}
+
+.nexus-new-chat-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
