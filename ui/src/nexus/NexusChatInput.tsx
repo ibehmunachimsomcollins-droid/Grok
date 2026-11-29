@@ -12,11 +12,14 @@ export interface NexusChatInputProps {
 const MAX_FIELD_HEIGHT_PX = 160;
 
 /**
- * Nexus bottom input bar: auto-expanding textarea (capped near five lines),
- * attachment affordance on the left, and a send button that glows the accent
- * color whenever there is text to send.
+ * Orbit-inspired bottom input bar: auto-expanding textarea,
+ * paperclip attachment affordance, and a filled circular send button.
  */
-export function NexusChatInput({ onSend, disabled = false, placeholder = "Message…" }: NexusChatInputProps) {
+export function NexusChatInput({
+  onSend,
+  disabled = false,
+  placeholder = "Type your message…",
+}: NexusChatInputProps) {
   const [value, setValue] = useState("");
   const fieldRef = useRef<HTMLTextAreaElement>(null);
 
@@ -47,7 +50,6 @@ export function NexusChatInput({ onSend, disabled = false, placeholder = "Messag
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Enter sends; Shift+Enter inserts a newline, matching common chat UX.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       send();
@@ -64,7 +66,7 @@ export function NexusChatInput({ onSend, disabled = false, placeholder = "Messag
           title="Attach file"
           disabled={disabled}
         >
-          ＋
+          📎
         </button>
         <textarea
           ref={fieldRef}
