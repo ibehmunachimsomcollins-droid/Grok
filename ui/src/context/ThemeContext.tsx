@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-type Theme = "light" | "dark";
+type Theme = "light" | "dark" | "mono";
 
 interface ThemeContextValue {
   theme: Theme;
@@ -17,20 +17,26 @@ interface ThemeContextValue {
 }
 
 const THEME_STORAGE_KEY = "paperclip.theme";
-const DARK_THEME_COLOR = "#18181b";
-const LIGHT_THEME_COLOR = "#ffffff";
+const THEME_COLOR: Record<Theme, string> = {
+  dark: "#202124",
+  light: "#F7F7F8",
+  mono: "#000000",
+};
+const VALID_THEMES: readonly Theme[] = ["light", "dark", "mono"];
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function resolveThemeFromDocument(): Theme {
   if (typeof document === "undefined") return "dark";
+  const attr = document.documentElement.getAttribute("data-theme");
+  if (attr === "mono" || attr === "light") return attr;
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
 function hasStoredTheme(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return stored === "light" || stored === "dark";
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY) as Theme | null;
+    return stored !== null && (VALID_THEMES as readonly string[]).includes(stored);
   } catch {
     return false;
   }
@@ -38,13 +44,16 @@ function hasStoredTheme(): boolean {
 
 function applyTheme(theme: Theme) {
   if (typeof document === "undefined") return;
-  const isDark = theme === "dark";
   const root = document.documentElement;
-  root.classList.toggle("dark", isDark);
-  root.style.colorScheme = isDark ? "dark" : "light";
+  const isDarkish = theme === "dark" || theme === "mono";
+  // The design tokens read `.dark` for both dark variants; mono additionally
+  // carries data-theme="mono" so theme-overrides.css can grayscale everything.
+  root.classList.toggle("dark", isDarkish);
+  root.setAttribute("data-theme", theme);
+  root.style.colorScheme = theme === "light" ? "light" : "dark";
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   if (themeColorMeta instanceof HTMLMetaElement) {
-    themeColorMeta.setAttribute("content", isDark ? DARK_THEME_COLOR : LIGHT_THEME_COLOR);
+    themeColorMeta.setAttribute("content", THEME_COLOR[theme]);
   }
 }
 
