@@ -72,8 +72,18 @@ let postgres;
 try {
   postgres = (await import("postgres")).default;
 } catch {
-  console.error("Render bootstrap: postgres driver not resolvable in this image; skipping invite mint.");
-  process.exit(0);
+  // pnpm layout: the bundled driver is not at the top of node_modules but under
+  // node_modules/.pnpm/postgres@<version>/node_modules/postgres. Resolve it there.
+  try {
+    const fs = await import("node:fs");
+    const pnpmDir = "/app/node_modules/.pnpm";
+    const candidate = fs.readdirSync(pnpmDir).find((entry) => entry.startsWith("postgres@"));
+    if (!candidate) throw new Error("postgres package not found under " + pnpmDir);
+    postgres = (await import(`${pnpmDir}/${candidate}/node_modules/postgres/src/index.js`)).default;
+  } catch (fallbackErr) {
+    console.error(`Render bootstrap: postgres driver not resolvable in this image; skipping invite mint. (${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)})`);
+    process.exit(0);
+  }
 }
 const dbUrl = process.env.DATABASE_URL;
 const publicUrl = (process.env.PAPERCLIP_AUTH_PUBLIC_BASE_URL || process.env.PAPERCLIP_PUBLIC_URL || "").replace(/\/+$/, "");
