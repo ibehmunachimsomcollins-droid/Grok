@@ -11,7 +11,7 @@ config_file="$config_dir/config.json"
 mkdir -p "$config_dir"
 
 node --input-type=module <<'NODE'
-import fs from "node:fs";
+import { existsSync, mkdirSync, randomBytes, writeFileSync, linkSync, unlinkSync } from "node:fs";
 import path from "node:path";
 
 const home = process.env.PAPERCLIP_HOME || "/paperclip";
@@ -52,6 +52,30 @@ const config = {
 };
 fs.writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
 console.log("Render startup: wrote persistent Paperclip configuration from environment.");
+
+// The agent-run setup path opens the secrets key store read-only and fails the
+// whole run with "Secrets master key file is missing" when the key file does
+// not exist yet. The server only creates the file lazily on the first managed
+// secret write, which an agent run never reaches because setup fails first.
+// Create the key here (only when missing) on the persistent disk so it survives
+// restarts and the same key always encrypts/decrypts stored secrets.
+const keyPath = config.secrets.localEncrypted.keyFilePath;
+if (!existsSync(keyPath)) {
+  mkdirSync(path.dirname(keyPath), { recursive: true });
+  const generated = randomBytes(32);
+  const temporaryPath = `${keyPath}.${process.pid}.${randomBytes(12).toString("hex")}.tmp`;
+  writeFileSync(temporaryPath, generated.toString("base64"), { encoding: "utf8", mode: 0o600, flag: "wx" });
+  try {
+    linkSync(temporaryPath, keyPath);
+  } catch (err) {
+    if ((err && err.code) !== "EEXIST") throw err;
+  } finally {
+    try { unlinkSync(temporaryPath); } catch { /* already moved */ }
+  }
+  console.log("Render startup: generated new secrets master key.");
+} else {
+  console.log("Render startup: secrets master key already present.");
+}
 NODE
 
 # One-time first-admin (bootstrap CEO) invite, opt-in via PAPERCLIP_BOOTSTRAP_ADMIN=1.
