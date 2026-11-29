@@ -1,0 +1,269 @@
+/* Nexus settings — simple category cards on the graphite surfaces. */
+
+.nexus-settings-main {
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.nexus-settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: 46rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.nexus-settings-card {
+  background: var(--nexus-surface);
+  border: 1px solid var(--nexus-border);
+  border-radius: 0.9rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.nexus-settings-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.nexus-settings-card-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--nexus-text);
+  margin: 0;
+}
+
+.nexus-settings-title {
+  font-weight: 800;
+  color: var(--nexus-text);
+}
+
+.nexus-settings-current {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--nexus-text-muted);
+}
+
+.nexus-settings-hint {
+  font-size: 0.85rem;
+  color: var(--nexus-text-muted);
+  margin: 0;
+}
+
+.nexus-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.6rem;
+}
+
+/* Option cards: model choices, themes. */
+.nexus-option-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--nexus-border);
+  background: var(--nexus-bg);
+  color: var(--nexus-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.nexus-option-card:hover:not(:disabled),
+.nexus-option-card:focus-visible {
+  border-color: var(--nexus-accent);
+  background: var(--nexus-glow);
+  outline: none;
+}
+
+.nexus-option-card:disabled {
+  cursor: default;
+}
+
+.nexus-option-card--selected {
+  border-color: var(--nexus-accent);
+  background: var(--nexus-glow);
+}
+
+.nexus-option-card-title {
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.nexus-option-card-sub {
+  font-size: 0.75rem;
+  color: var(--nexus-text-muted);
+}
+
+.nexus-option-card-mark {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--nexus-accent);
+}
+
+/* Buttons */
+.nexus-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  min-height: 2.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--nexus-border);
+  background: var(--nexus-accent);
+  color: var(--nexus-bg);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  width: fit-content;
+  transition: opacity 120ms ease;
+}
+
+.nexus-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.nexus-button--subtle {
+  background: transparent;
+  color: var(--nexus-text);
+}
+
+/* Form fields */
+.nexus-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.nexus-field-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--nexus-text-muted);
+}
+
+.nexus-input-field--block {
+  width: 100%;
+  border-radius: 0.75rem;
+}
+
+/* List rows (saved keys) */
+.nexus-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.2rem;
+  border-top: 1px solid var(--nexus-border);
+}
+
+.nexus-list-row:first-of-type {
+  border-top: none;
+}
+
+.nexus-list-row-title {
+  font-weight: 700;
+  color: var(--nexus-text);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nexus-list-row-sub {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--nexus-text-muted);
+}
+
+.nexus-list-row-note {
+  font-size: 0.75rem;
+  color: var(--nexus-text-muted);
+  letter-spacing: 0.1em;
+}
+
+/* Sidebar buttons (settings nav reuses the sidebar item look) */
+.nexus-sidebar-item--button {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+}
+
+/* Agent designer */
+.nexus-agent-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nexus-agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 9999px;
+  border: 1px solid var(--nexus-border);
+  background: var(--nexus-bg);
+  color: var(--nexus-text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.nexus-agent-chip:hover,
+.nexus-agent-chip:focus-visible {
+  border-color: var(--nexus-accent);
+  outline: none;
+}
+
+.nexus-agent-chip--selected {
+  border-color: var(--nexus-accent);
+  background: var(--nexus-glow);
+}
+
+.nexus-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0;
+}
+
+.nexus-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.nexus-preview-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--nexus-text);
+}
+
+.nexus-preview-status {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--nexus-text-muted);
+}
+
+.nexus-file-input {
+  display: none;
+}
