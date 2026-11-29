@@ -1,0 +1,220 @@
+/* NEXUS theme overrides — premium monochromatic graphite palette.
+   Imported after index.css, so these same-specificity rules win the cascade
+   and retarget every design token the app reads. No component or layout
+   changes: this file only remaps colors.
+
+   Palette (user-specified):
+   background #202124 · secondary #292A2D · cards #303134 · elevated #38393D
+   text #F5F5F5 · secondary text #B8B8B8 · borders #45464A · highlight #E5E5E5 */
+
+/* ---- Default dark graphite (the premium default) ---- */
+.dark {
+  color-scheme: dark;
+  --background: #202124;
+  --background-alt: #1b1b1e;
+  --foreground: #F5F5F5;
+
+  --card: #303134;
+  --card-foreground: #F5F5F5;
+  --popover: #303134;
+  --popover-foreground: #F5F5F5;
+
+  --primary: #E5E5E5;
+  --primary-foreground: #202124;
+
+  --secondary: #292A2D;
+  --secondary-foreground: #F5F5F5;
+  --muted: #292A2D;
+  --muted-highlight: #38393D;
+  --muted-foreground: #B8B8B8;
+  --accent: #38393D;
+  --accent-foreground: #F5F5F5;
+
+  --destructive: #d64545;
+  --destructive-foreground: #F5F5F5;
+
+  --border: #45464A;
+  --input: #45464A;
+  --ring: #B8B8B8;
+
+  --scrollbar-thumb: #45464A;
+  --scrollbar-thumb-hover: #5a5b60;
+
+  --sidebar: #292A2D;
+  --primary-sidebar-background: #26272a;
+  --sidebar-foreground: #F5F5F5;
+  --sidebar-primary: #E5E5E5;
+  --sidebar-primary-foreground: #202124;
+  --sidebar-accent: #38393D;
+  --sidebar-accent-foreground: #F5F5F5;
+  --sidebar-border: #45464A;
+  --sidebar-ring: #B8B8B8;
+
+  --bubble-agent: #292A2D;
+
+  /* Elevated artifact surfaces follow the same ladder. */
+  --artifact-tile-hover: #38393D;
+  --artifact-pill: #38393D;
+  --artifact-pill-hover: #45464A;
+  --artifact-row: #303134;
+  --artifact-row-hover: #38393D;
+  --artifact-shadow-sheet: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.25));
+  --artifact-shadow-print: 0 3px 16px rgba(0, 0, 0, 0.25);
+
+  --side-panel-bg: #202124;
+  --side-panel-fg: #F5F5F5;
+  --streamlined-task-detail-bg: #202124;
+
+  /* Status hues stay functional (they carry meaning), tuned to sit calmly on
+     the graphite surfaces. */
+  --status-agent-idle: #B8B8B8;
+  --status-task-icon-backlog: #B8B8B8;
+  --status-task-icon-cancelled: #B8B8B8;
+}
+
+/* ---- Black & white monochrome theme ----
+   Set by ThemeContext via [data-theme="mono"] on <html>. Pure grayscale. */
+[data-theme="mono"] {
+  color-scheme: dark;
+  --background: #000000;
+  --background-alt: #000000;
+  --foreground: #FFFFFF;
+
+  --card: #0d0d0d;
+  --card-foreground: #FFFFFF;
+  --popover: #0d0d0d;
+  --popover-foreground: #FFFFFF;
+
+  --primary: #FFFFFF;
+  --primary-foreground: #000000;
+
+  --secondary: #141414;
+  --secondary-foreground: #FFFFFF;
+  --muted: #141414;
+  --muted-highlight: #1f1f1f;
+  --muted-foreground: #9e9e9e;
+  --accent: #1f1f1f;
+  --accent-foreground: #FFFFFF;
+
+  --destructive: #bfbfbf;
+  --destructive-foreground: #000000;
+
+  --border: #2a2a2a;
+  --input: #2a2a2a;
+  --ring: #9e9e9e;
+
+  --scrollbar-thumb: #2a2a2a;
+  --scrollbar-thumb-hover: #3d3d3d;
+
+  --sidebar: #0a0a0a;
+  --primary-sidebar-background: #101010;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #FFFFFF;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #1f1f1f;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #2a2a2a;
+  --sidebar-ring: #9e9e9e;
+
+  --bubble-agent: #141414;
+
+  --artifact-tile-hover: #1f1f1f;
+  --artifact-pill: #1f1f1f;
+  --artifact-pill-hover: #2a2a2a;
+  --artifact-row: #0d0d0d;
+  --artifact-row-hover: #1f1f1f;
+  --artifact-shadow-sheet: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
+  --artifact-shadow-print: 0 3px 16px rgba(0, 0, 0, 0.4);
+
+  --side-panel-bg: #000000;
+  --side-panel-fg: #FFFFFF;
+  --streamlined-task-detail-bg: #000000;
+
+  /* Status hues collapse to grayscale: meaning is carried by shape/label. */
+  --status-agent-idle: #9e9e9e;
+  --status-agent-running: #FFFFFF;
+  --status-agent-paused: #9e9e9e;
+  --status-agent-error: #FFFFFF;
+  --status-task-backlog: #9e9e9e;
+  --status-task-todo: #d4d4d4;
+  --status-task-in_progress: #FFFFFF;
+  --status-task-monitoring: #FFFFFF;
+  --status-task-in_review: #d4d4d4;
+  --status-task-done: #FFFFFF;
+  --status-task-blocked: #FFFFFF;
+  --status-task-cancelled: #9e9e9e;
+  --status-task-icon-backlog: #9e9e9e;
+  --status-task-icon-todo: #d4d4d4;
+  --status-task-icon-in_progress: #FFFFFF;
+  --status-task-icon-in_review: #d4d4d4;
+  --status-task-icon-done: #FFFFFF;
+  --status-task-icon-blocked: #FFFFFF;
+  --status-task-icon-cancelled: #9e9e9e;
+  --status-task-icon-in_queue: #FFFFFF;
+  --dashboard-run-accent: #FFFFFF;
+}
+
+/* ---- Light theme: soft off-white paper ---- */
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #F7F7F8;
+  --background-alt: #EFEFF1;
+  --foreground: #1E1F22;
+
+  --card: #FFFFFF;
+  --card-foreground: #1E1F22;
+  --popover: #FFFFFF;
+  --popover-foreground: #1E1F22;
+
+  --primary: #1E1F22;
+  --primary-foreground: #F7F7F8;
+
+  --secondary: #ECECEE;
+  --secondary-foreground: #1E1F22;
+  --muted: #ECECEE;
+  --muted-highlight: #E2E2E5;
+  --muted-foreground: #6E6F73;
+  --accent: #E2E2E5;
+  --accent-foreground: #1E1F22;
+
+  --destructive: #c53030;
+  --destructive-foreground: #FFFFFF;
+
+  --border: #DDDDDF;
+  --input: #DDDDDF;
+  --ring: #6E6F73;
+
+  --scrollbar-thumb: #c9c9cc;
+  --scrollbar-thumb-hover: #b5b5b8;
+
+  --sidebar: #F1F1F3;
+  --primary-sidebar-background: #ECECEE;
+  --sidebar-foreground: #1E1F22;
+  --sidebar-primary: #1E1F22;
+  --sidebar-primary-foreground: #F7F7F8;
+  --sidebar-accent: #E2E2E5;
+  --sidebar-accent-foreground: #1E1F22;
+  --sidebar-border: #DDDDDF;
+  --sidebar-ring: #6E6F73;
+
+  --bubble-agent: #ECECEE;
+
+  --artifact-tile-hover: #ECECEE;
+  --artifact-pill: #E2E2E5;
+  --artifact-pill-hover: #DDDDDF;
+  --artifact-row: #FFFFFF;
+  --artifact-row-hover: #F1F1F3;
+  --artifact-shadow-sheet: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.08));
+  --artifact-shadow-print: 0 3px 16px rgba(0, 0, 0, 0.08);
+
+  --side-panel-bg: #F7F7F8;
+  --side-panel-fg: #1E1F22;
+  --streamlined-task-detail-bg: #F7F7F8;
+}
+
+/* ---- Shared surface behavior across all three themes ----
+   Smooth surfaces, subtle shadows, gentle transitions; no glow effects. */
+.dark .nexus-model-menu,
+[data-theme="mono"] .nexus-model-menu {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
