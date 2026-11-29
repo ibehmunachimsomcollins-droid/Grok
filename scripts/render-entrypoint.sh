@@ -11,7 +11,8 @@ config_file="$config_dir/config.json"
 mkdir -p "$config_dir"
 
 node --input-type=module <<'NODE'
-import { existsSync, mkdirSync, randomBytes, writeFileSync, linkSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, linkSync, unlinkSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 const home = process.env.PAPERCLIP_HOME || "/paperclip";
