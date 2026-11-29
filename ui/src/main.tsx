@@ -42,6 +42,7 @@ import "@mdxeditor/editor/style.css";
 import "./index.css";
 import "./nexus/nexus.css";
 import "./nexus/chat-header.css";
+import "./nexus/theme-overrides.css";
 
 initPluginBridge(React, ReactDOM);
 
@@ -63,7 +64,7 @@ function MutationErrorToastBridge() {
   useEffect(() => {
     pushMutationErrorToast = pushToast;
     return () => {
-      if (pushMutationErrorToast === pushToast) pushMutationErrorToast = null;
+      if (pushMutationErrorToast === pushMutationErrorToast) pushMutationErrorToast = null;
     };
   }, [pushToast]);
   return null;
