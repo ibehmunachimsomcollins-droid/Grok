@@ -9,6 +9,7 @@ services:
     dockerContext: .
     dockerCommand: sh scripts/render-entrypoint.sh
     healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
       - key: PORT
         value: "3100"
@@ -23,11 +24,11 @@ services:
       - key: PAPERCLIP_AUTH_BASE_URL_MODE
         value: explicit
       - key: PAPERCLIP_PUBLIC_URL
-        value: https://grok.onrender.com
+        sync: false
       - key: PAPERCLIP_AUTH_PUBLIC_BASE_URL
-        value: https://grok.onrender.com
+        sync: false
       - key: PAPERCLIP_AUTH_DISABLE_SIGN_UP
-        value: "false"
+        value: "true"
       - key: DATABASE_URL
         fromDatabase:
           name: grok-db
@@ -40,7 +41,11 @@ services:
         value: local_disk
       - key: PAPERCLIP_STORAGE_LOCAL_DIR
         value: /paperclip/instances/default/data/storage
+      # The single login passphrase; the boot script seeds the owner account.
       - key: GROK_PASSWORD
+        sync: false
+      # Model routing stays env-driven; paste the OpenRouter key during apply.
+      - key: OPENROUTER_API_KEY
         sync: false
 
 databases:
