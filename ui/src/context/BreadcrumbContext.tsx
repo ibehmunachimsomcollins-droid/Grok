@@ -51,6 +51,9 @@ interface BreadcrumbProviderProps {
 
 const BreadcrumbContext = createContext<BreadcrumbContextValue | null>(null);
 
+/** Grok: the app's display name in browser tab titles. */
+export const APP_DISPLAY_NAME = "Grok";
+
 function breadcrumbsEqual(left: Breadcrumb[], right: Breadcrumb[]) {
   if (left === right) return true;
   if (left.length !== right.length) return false;
@@ -75,7 +78,7 @@ export function buildDocumentTitle(breadcrumbs: Breadcrumb[], companyName?: stri
     ? []
     : [...breadcrumbs].reverse().map((breadcrumb) => breadcrumb.label);
   const companyPart = companyName?.trim() ? [companyName.trim()] : [];
-  const parts = [...pageParts, ...companyPart, "Paperclip"];
+  const parts = [...pageParts, ...companyPart, APP_DISPLAY_NAME];
   return parts.join(" • ");
 }
 
