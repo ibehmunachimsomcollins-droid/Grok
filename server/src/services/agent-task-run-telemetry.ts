@@ -178,6 +178,23 @@ function readUsageToken(
   return 0;
 }
 
+/**
+ * Defensive cost extraction from a run's usageJson. Adapters report cost
+ * inconsistently (costUsd in some, costCents in others, none in many), so
+ * every candidate is type-checked and a missing cost is 0 — never a guess.
+ */
+export function readUsageCostCents(usage: Record<string, unknown>): number {
+  const usd = usage.costUsd ?? usage.cost_usd ?? usage.costUSD;
+  if (typeof usd === "number" && Number.isFinite(usd) && usd >= 0) {
+    return Math.min(Number.MAX_SAFE_INTEGER, Math.round(usd * 100));
+  }
+  const cents = usage.costCents ?? usage.cost_cents;
+  if (typeof cents === "number" && Number.isFinite(cents) && cents >= 0) {
+    return Math.min(Number.MAX_SAFE_INTEGER, Math.round(cents));
+  }
+  return 0;
+}
+
 function resolveDurationSeconds(
   run: Pick<TelemetryRun, "startedAt" | "finishedAt">,
   now: Date,
@@ -186,6 +203,27 @@ function resolveDurationSeconds(
   const startedAtMs = new Date(run.startedAt).getTime();
   const endMs = run.finishedAt ? new Date(run.finishedAt).getTime() : now.getTime();
   return Math.max(0, Math.round((endMs - startedAtMs) / 1000));
+}
+
+/**
+ * Episode task summary with a deterministic fallback chain: trigger detail,
+ * then the snapshot goal, then a stable run-identifying string. Exported for
+ * unit tests — the DB hook itself needs a live run row.
+ */
+export function grokEpisodeTaskSummary(
+  triggerDetail: unknown,
+  snapshot: Record<string, unknown>,
+  runId: string,
+  agentId: string,
+): string {
+  const fromTrigger = typeof triggerDetail === "string" && triggerDetail.trim().length > 0
+    ? triggerDetail.trim()
+    : null;
+  const goal = snapshot.goal;
+  const fromGoal = typeof goal === "string" && goal.trim().length > 0
+    ? goal.trim()
+    : null;
+  return fromTrigger ?? fromGoal ?? `Run ${runId} for agent ${agentId}`;
 }
 
 /**
@@ -354,6 +392,7 @@ async function recordGrokEpisodeForRun(
       finishedAt: heartbeatRuns.finishedAt,
       contextSnapshot: heartbeatRuns.contextSnapshot,
       triggerDetail: heartbeatRuns.triggerDetail,
+      usageJson: heartbeatRuns.usageJson,
     })
     .from(heartbeatRuns)
     .where(and(eq(heartbeatRuns.id, input.runId), eq(heartbeatRuns.companyId, input.companyId)))
@@ -362,14 +401,8 @@ async function recordGrokEpisodeForRun(
 
   const snapshot = parseObject(run.contextSnapshot);
   const issueId = typeof snapshot.issueId === "string" ? snapshot.issueId : null;
-  const taskSummary =
-    (typeof run.triggerDetail === "string" && run.triggerDetail.trim().length > 0
-      ? run.triggerDetail.trim()
-      : null) ??
-    (typeof snapshot.goal === "string" && snapshot.goal.trim().length > 0
-      ? snapshot.goal.trim()
-      : null) ??
-    `Run ${run.id} for agent ${run.agentId}`;
+  const taskSummary = grokEpisodeTaskSummary(run.triggerDetail, snapshot, run.id, run.agentId);
+  const costCents = readUsageCostCents(parseObject(run.usageJson));
 
   const startedAtMs = run.startedAt ? new Date(run.startedAt).getTime() : null;
   const finishedAtMs = run.finishedAt ? new Date(run.finishedAt).getTime() : null;
@@ -385,6 +418,7 @@ async function recordGrokEpisodeForRun(
     runId: run.id,
     taskSummary,
     terminal: { status: run.status, errorText: run.error },
+    costCents,
     durationMs,
   });
 }
