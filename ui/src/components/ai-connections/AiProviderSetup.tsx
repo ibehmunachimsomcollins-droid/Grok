@@ -77,6 +77,7 @@ export function AiProviderSetup({
   initialProtocol,
   providerLabel,
   advancedOnly = false,
+  personalOnly = false,
   submitLabel,
   reconnect,
   onCancel,
@@ -89,6 +90,8 @@ export function AiProviderSetup({
   initialProtocol?: AiProviderRouting["protocol"];
   providerLabel?: string;
   advancedOnly?: boolean;
+  /** Force a private personal credential when configuring the signed-in user's provider default. */
+  personalOnly?: boolean;
   submitLabel?: string;
   reconnect?: AiManagedConnectionSummary;
   onCancel: () => void;
@@ -132,8 +135,8 @@ export function AiProviderSetup({
   });
   const accountsView = useQueryView(accounts);
   const canManageConnections = accounts.data?.canManageConnections ?? false;
-  const ownership = reconnect?.ownership ?? ownershipChoice ?? (!agentId && canManageConnections ? "shared" : "personal");
-  const allAgents = allAgentsChoice ?? (!agentId && canManageConnections);
+  const ownership = personalOnly ? "personal" : reconnect?.ownership ?? ownershipChoice ?? (!agentId && canManageConnections ? "shared" : "personal");
+  const allAgents = personalOnly ? false : allAgentsChoice ?? (!agentId && canManageConnections);
   const agents = useQuery({
     queryKey: ["agents", companyId, "provider-access"],
     queryFn: () => agentsApi.list(companyId),
@@ -258,7 +261,11 @@ export function AiProviderSetup({
       </span>
     </label>
   );
-  const accessDefaults = !reconnect ? (
+  const accessDefaults = !reconnect ? (personalOnly ? (
+    <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
+      This account will be saved privately to your account. It will not be shared with other workspace members.
+    </p>
+  ) : (
     <ConnectionAccessDefaults
       companyId={companyId}
       extra={advanced ? modelSettings : undefined}
@@ -276,7 +283,7 @@ export function AiProviderSetup({
       disabled={save.isPending}
       notice={!canManageConnections ? ["Only a connection manager can share this credential with everyone or give every agent access."] : undefined}
     />
-  ) : undefined;
+  )) : undefined;
   const cancel = () => reconnect || initialProvider ? onCancel() : setStep("provider");
   if (!reconnect && (accounts.isPending || accountsView.kind === "reconnecting")) return <p role="status">Loading connection permissions…</p>;
   if (!reconnect && accountsView.kind === "error") return <QueryErrorState error={accounts.error} action="load connection permissions" onRetry={accountsView.retry} retrying={accountsView.isFetching} />;
