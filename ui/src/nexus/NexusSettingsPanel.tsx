@@ -10,7 +10,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { describeError } from "@/api/errors";
 import { queryKeys } from "@/lib/queryKeys";
 import { AgentAvatar } from "@/components/AgentAvatar";
-import type { Agent } from "@paperclipai/shared";
+import type { Agent, AiConnectionBinding } from "@paperclipai/shared";
 
 type Section = "model" | "connections" | "integrations" | "appearance" | "agent";
 
@@ -159,7 +159,7 @@ function ConnectionsSection() {
 
   if (!selectedCompanyId) return <p className="nexus-settings-hint">Select a workspace first.</p>;
 
-  const finishConnection = async (binding: Parameters<React.ComponentProps<typeof AiProviderSetup>["onComplete"]>[0]) => {
+  const finishConnection = async (binding: Exclude<AiConnectionBinding, { mode: "responsible_user" }>) => {
     try {
       if (binding.mode !== "delegated") throw new Error("A private personal connection is required for this agent.");
       await aiConnectionsApi.setDefault(selectedCompanyId, binding.grantId);
