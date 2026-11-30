@@ -1,8 +1,8 @@
-# NEXUS self-hosted deployment on Render.
+# Grok self-hosted deployment on Render.
 # Uses the upstream Docker production image target; agent functionality stays in Paperclip.
 services:
   - type: web
-    name: nexus-paperclip-web
+    name: grok
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
@@ -23,14 +23,14 @@ services:
       - key: PAPERCLIP_AUTH_BASE_URL_MODE
         value: explicit
       - key: PAPERCLIP_PUBLIC_URL
-        value: https://nexus-paperclip-web.onrender.com
+        value: https://grok.onrender.com
       - key: PAPERCLIP_AUTH_PUBLIC_BASE_URL
-        value: https://nexus-paperclip-web.onrender.com
+        value: https://grok.onrender.com
       - key: PAPERCLIP_AUTH_DISABLE_SIGN_UP
         value: "false"
       - key: DATABASE_URL
         fromDatabase:
-          name: nexus-paperclip-db
+          name: grok-db
           property: connectionString
       - key: BETTER_AUTH_SECRET
         generateValue: true
@@ -40,9 +40,11 @@ services:
         value: local_disk
       - key: PAPERCLIP_STORAGE_LOCAL_DIR
         value: /paperclip/instances/default/data/storage
+      - key: GROK_PASSWORD
+        sync: false
 
 databases:
-  - name: nexus-paperclip-db
+  - name: grok-db
     plan: free
-    databaseName: paperclip
-    user: paperclip
+    databaseName: grok
+    user: grok
