@@ -1,27 +1,17 @@
 import { useEffect, useState } from "react";
 import { NavLink } from "@/lib/router";
-import type { ReactNode } from "react";
+import { Activity, Bot, MessageCircle, Settings } from "lucide-react";
 import { NexusSettingsPanel } from "./NexusSettingsPanel";
 
-/**
- * Tabs for the fixed bottom bar. `to` values are company-relative; the router's
- * Link/NavLink wrappers apply the active company prefix automatically.
- * Settings opens a slide-over panel instead of navigating away.
- */
-const TABS: Array<{ to: string; label: string; icon: ReactNode; matchEnd: boolean }> = [
-  { to: "/chats", label: "Chats", icon: "💬", matchEnd: false },
-  { to: "/agents/all", label: "Agents", icon: "🤖", matchEnd: false },
-  { to: "/activity", label: "Activity", icon: "⚡", matchEnd: false },
+/** Mobile navigation remains consistent across chats, agent pages and activity. */
+const TABS = [
+  { to: "/chats", label: "Chats", Icon: MessageCircle, matchEnd: false },
+  { to: "/agents/all", label: "Agents", Icon: Bot, matchEnd: false },
+  { to: "/activity", label: "Activity", Icon: Activity, matchEnd: false },
 ];
 
-/**
- * Mobile-only bottom navigation (hidden at >= 768px via nexus.css). Uses the
- * existing company-aware router helpers so hrefs inherit the company prefix.
- */
 export function NexusMobileNav() {
   const [settingsOpen, setSettingsOpen] = useState(false);
-
-  // Close the panel on Escape for accessibility.
   useEffect(() => {
     if (!settingsOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -35,17 +25,15 @@ export function NexusMobileNav() {
     <>
       {settingsOpen && <NexusSettingsPanel onClose={() => setSettingsOpen(false)} />}
       <nav className="nexus-mobilenav" aria-label="Primary">
-        {TABS.map(tab => (
+        {TABS.map(({ to, label, Icon, matchEnd }) => (
           <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.matchEnd}
-            className={({ isActive }) =>
-              `nexus-mobilenav-item${isActive ? " nexus-mobilenav-item--active" : ""}`
-            }
+            key={to}
+            to={to}
+            end={matchEnd}
+            className={({ isActive }) => `nexus-mobilenav-item${isActive ? " nexus-mobilenav-item--active" : ""}`}
           >
-            <span className="nexus-mobilenav-icon" aria-hidden>{tab.icon}</span>
-            <span>{tab.label}</span>
+            <Icon className="nexus-mobilenav-icon" aria-hidden="true" />
+            <span>{label}</span>
           </NavLink>
         ))}
         <button
@@ -54,7 +42,7 @@ export function NexusMobileNav() {
           aria-expanded={settingsOpen}
           onClick={() => setSettingsOpen(open => !open)}
         >
-          <span className="nexus-mobilenav-icon" aria-hidden>⚙</span>
+          <Settings className="nexus-mobilenav-icon" aria-hidden="true" />
           <span>Settings</span>
         </button>
       </nav>
