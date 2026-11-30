@@ -1,4 +1,4 @@
-/* Orbit theme overrides — dark glass workspace palette from the reference UI.
+/* Grok theme overrides — dark glass workspace palette from the reference UI.
    Imported after index.css, so these same-specificity rules win the cascade
    and retarget every design token the app reads. Colors only; no layout. */
 
@@ -201,4 +201,28 @@
   --side-panel-bg: #F7F7F8;
   --side-panel-fg: #111827;
   --streamlined-task-detail-bg: #F7F7F8;
+}
+
+/* ---- Grok robot loader: blinking eyes ----
+   The robot's eyes and antenna dot blink in a simple loop. */
+@keyframes grok-eye-blink {
+  0%, 44% { transform: scaleY(1); }
+  50%, 94% { transform: scaleY(0.08); }
+  100% { transform: scaleY(1); }
+}
+
+.grok-thinking-icon {
+  transform-origin: 50% 50%;
+}
+
+.grok-thinking-icon-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: grok-eye-blink 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grok-thinking-icon-blink {
+    animation: none;
+  }
 }
