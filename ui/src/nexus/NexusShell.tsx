@@ -61,7 +61,7 @@ export function NexusShell({ title, agent, conversationIssue, ensureIssue, child
     <div className="nexus-root">
       <aside className="nexus-sidebar" aria-label="Grok navigation">
         <div className="nexus-sidebar-brand">
-          <div className="nexus-sidebar-brand-icon" aria-hidden="true">🤖</div>
+          <div className="nexus-sidebar-brand-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" strokeWidth="3"/><ellipse cx="32" cy="32" rx="29" ry="9" transform="rotate(-27 32 32)" fill="none" stroke="currentColor" strokeWidth="4"/><circle cx="32" cy="32" r="4" fill="currentColor"/></svg></div>
           <div>
             <span className="nexus-sidebar-brand-name">Grok</span>
             <span className="nexus-sidebar-brand-sub">AI Agent</span>
@@ -79,7 +79,7 @@ export function NexusShell({ title, agent, conversationIssue, ensureIssue, child
             window.location.assign("/chats");
           }}
         >
-          <span aria-hidden="true">💬</span>
+          <span aria-hidden="true">＋</span>
           New Chat
         </button>
 
@@ -87,7 +87,7 @@ export function NexusShell({ title, agent, conversationIssue, ensureIssue, child
           to="/chats"
           className={`nexus-sidebar-item${isLinkActive(pathname, "/chats") ? " nexus-sidebar-item--active" : ""}`}
         >
-          <span aria-hidden="true">⏱</span>
+          <span aria-hidden="true">◷</span>
           Chat History
         </Link>
         <button
