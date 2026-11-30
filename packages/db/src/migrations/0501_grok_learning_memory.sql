@@ -31,6 +31,10 @@ CREATE INDEX IF NOT EXISTS "grok_episodes_company_agent_created_idx" ON "grok_ep
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "grok_episodes_unconsolidated_idx" ON "grok_episodes" USING btree ("company_id","created_at") WHERE "grok_episodes"."consolidated" = false;
 --> statement-breakpoint
+-- Idempotent episode capture: a replayed run-completion hook must not
+-- duplicate an episode. Runs without a run id are exempt from uniqueness.
+CREATE UNIQUE INDEX IF NOT EXISTS "grok_episodes_company_run_uq" ON "grok_episodes" USING btree ("company_id","run_id") WHERE "grok_episodes"."run_id" IS NOT NULL;
+--> statement-breakpoint
 -- Semantic memory: distilled, trust-scored facts. Status gates what retrieval
 -- may ever inject into a prompt: only verified/inferred items are eligible;
 -- outdated items are kept for provenance but never retrieved.
