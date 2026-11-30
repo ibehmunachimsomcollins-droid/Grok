@@ -48,17 +48,18 @@ const config = {
   },
   auth: { baseUrlMode: "explicit", publicBaseUrl: publicUrl, disableSignUp: true },
   telemetry: { enabled: true },
-  storage: { provider: "" , localDisk: { baseDir: path.join(home, "instances", "default", "data", "storage") }, s3: { bucket: "paperclip", region: "us-east-1", prefix: "", forcePathStyle: false } },
+  storage: { provider: "local_disk", localDisk: { baseDir: path.join(home, "instances", "default", "data", "storage") }, s3: { bucket: "paperclip", region: "us-east-1", prefix: "", forcePathStyle: false } },
   secrets: { provider: "local_encrypted", strictMode: true, localEncrypted: { keyFilePath: path.join(home, "instances", "default", "secrets", "master.key") } }
 };
 writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
 console.log("Render startup: wrote persistent Grok configuration from environment.");
 
 // The agent-run setup path opens the secrets key store read-only and fails the
-// whole run with "Secrets master key file is missing" id a missing key file
-// halts the run. Create the key here (only when missing) on the persistent
-// disk so it survives restarts and the same key always encrypts/decrypts
-// stored secrets.
+// whole run with "Secrets master key file is missing" when the key file does
+// not exist yet. The server only creates the file lazily on the first managed
+// secret write, which an agent run never reaches because setup fails first.
+// Create the key here (only when missing) on the persistent disk so it survives
+// restarts and the same key always encrypts/decrypts stored secrets.
 const keyPath = config.secrets.localEncrypted.keyFilePath;
 if (!existsSync(keyPath)) {
   mkdirSync(path.dirname(keyPath), { recursive: true });
@@ -67,8 +68,8 @@ if (!existsSync(keyPath)) {
   writeFileSync(temporaryPath, generated.toString("base64"), { encoding: "utf8", mode: 0o600, flag: "wx" });
   try {
     linkSync(temporaryPath, keyPath);
-  } catch (app) {
-    if ((app && app.code) !== "EEXIST") throw app;
+  } catch (err) {
+    if ((err && err.code) !== "EEXIST") throw err;
   } finally {
     try { unlinkSync(temporaryPath); } catch { /* already moved */ }
   }
