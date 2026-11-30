@@ -24,6 +24,14 @@ describe("episode classification", () => {
     expect(classifyOutcome({})).toBe("unknown");
   });
 
+  it("maps every heartbeat engine terminal status", () => {
+    expect(classifyOutcome({ status: "succeeded" })).toBe("success");
+    expect(classifyOutcome({ status: "failed" })).toBe("failure");
+    expect(classifyOutcome({ status: "timed_out" })).toBe("failure");
+    expect(classifyOutcome({ status: "cancelled" })).toBe("partial");
+    expect(classifyOutcome({ status: "interrupted" })).toBe("partial");
+  });
+
   it("falls back to exit code when status is missing", () => {
     expect(classifyOutcome({ exitCode: 0 })).toBe("success");
     expect(classifyOutcome({ exitCode: 1 })).toBe("failure");
