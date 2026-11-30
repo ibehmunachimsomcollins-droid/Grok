@@ -30,9 +30,7 @@ services:
       - key: PAPERCLIP_AUTH_DISABLE_SIGN_UP
         value: "true"
       - key: DATABASE_URL
-        fromDatabase:
-          name: grok-db
-          property: connectionString
+        sync: false
       - key: BETTER_AUTH_SECRET
         generateValue: true
       - key: PAPERCLIP_TOOL_ACTION_SIGNING_SECRET
