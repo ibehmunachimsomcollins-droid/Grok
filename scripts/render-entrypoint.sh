@@ -90,13 +90,13 @@ trap 'kill -TERM "$SERVER_PID" 2>/dev/null || true' TERM INT
 # validation and encryption do the real work):
 #   1. Upsert the owner account (owner@grok.local) with GROK_PASSWORD, the
 #      instance_admin role, and the Grok organization — direct DB writes with
-//      the same idempotent semantics as phase 1.
+#      the same idempotent semantics as phase 1.
 #   2. Sign in as the owner through the real sign-in endpoint (captures the
 #      session cookie; no cookie-name guessing).
 #   3. If the company has no AI connection yet, register OPENROUTER_API_KEY as
 #      the owner's personal OpenRouter connection for all agents — this is the
-//      "Connect an account and choose your personal default" step whose
-//      absence made every agent run fail with configuration_incomplete.
+#      "Connect an account and choose your personal default" step whose
+#      absence made every agent run fail with configuration_incomplete.
 #   4. Set it as the personal default, then sign out.
 # Everything is idempotent: a rotation of GROK_PASSWORD or OPENROUTER_API_KEY
 # takes effect on the next boot.
