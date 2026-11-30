@@ -14,8 +14,11 @@ interface Props {
   issue?: Issue | null;
   /** Resolves the conversation id, creating the chat on first use. */
   ensureIssue: () => Promise<Issue>;
-  /** Opens the shell's navigation drawer (mobile-first Grok shell). */
-  onOpenMenu: () => void;
+  /**
+   * Opens the shell's navigation drawer (mobile-first Grok shell). Optional:
+   * a header rendered outside the shell shows no hamburger.
+   */
+  onOpenMenu?: () => void;
 }
 
 /** Simple English labels for the real agent status values. */
@@ -128,14 +131,16 @@ export function NexusChatHeader({ agent, issue, ensureIssue, onOpenMenu }: Props
   return (
     <div className="nexus-chat-header">
       <div className="nexus-chat-header-identity">
-        <button
-          type="button"
-          className="grok-hamburger"
-          aria-label="Open menu"
-          onClick={onOpenMenu}
-        >
-          <span aria-hidden="true">☰</span>
-        </button>
+        {onOpenMenu && (
+          <button
+            type="button"
+            className="grok-hamburger"
+            aria-label="Open menu"
+            onClick={onOpenMenu}
+          >
+            <span aria-hidden="true">☰</span>
+          </button>
+        )}
         <AgentAvatar agent={agent} size={32} className="nexus-chat-header-avatar" />
         <span className="nexus-chat-header-name">{issue?.title?.trim() || agent.name}</span>
         <span
