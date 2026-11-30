@@ -58,8 +58,12 @@ console.log("Render startup: wrote persistent Grok configuration from environmen
 // whole run with "Secrets master key file is missing" when the key file does
 // not exist yet. The server only creates the file lazily on the first managed
 // secret write, which an agent run never reaches because setup fails first.
-// Create the key here (only when missing) on the persistent disk so it survives
-// restarts and the same key always encrypts/decrypts stored secrets.
+// Create the key here (only when missing) so this boot's secret writes work.
+// NOTE: on Render's free tier /paperclip is EPHEMERAL, so a new key is
+// generated on every boot. Any credential stored by a previous boot (e.g. the
+// OpenRouter API key in the AI connection) is then undecryptable. Phase 2 of
+// this script compensates by re-registering the AI connection on every boot,
+// so the stored credential is always encrypted with the current boot's key.
 const keyPath = config.secrets.localEncrypted.keyFilePath;
 if (!existsSync(keyPath)) {
   mkdirSync(path.dirname(keyPath), { recursive: true });
@@ -89,17 +93,18 @@ trap 'kill -TERM "$SERVER_PID" 2>/dev/null || true' TERM INT
 # Grok boot seeding, phase 2 (runs after the server is up so the app's own
 # validation and encryption do the real work):
 #   1. Upsert the owner account (owner@grok.local) with GROK_PASSWORD, the
-#      instance_admin role, and the Grok organization — direct DB writes with
-#      the same idempotent semantics as phase 1.
+#      instance_admin role, and the Grok organization — direct DB writes.
 #   2. Sign in as the owner through the real sign-in endpoint (captures the
 #      session cookie; no cookie-name guessing).
-#   3. If the company has no AI connection yet, register OPENROUTER_API_KEY as
-#      the owner's personal OpenRouter connection for all agents — this is the
-#      "Connect an account and choose your personal default" step whose
-#      absence made every agent run fail with configuration_incomplete.
+#   3. Remove any existing AI connections for the company and re-register
+#      OPENROUTER_API_KEY as the owner's personal OpenRouter connection for
+#      all agents. Re-registration happens on EVERY boot because the secrets
+#      master key is ephemeral on Render's free tier: a credential saved by an
+#      earlier boot cannot be decrypted by this boot's key, so re-saving it
+#      with the current key is the only way the agent can actually use it.
 #   4. Set it as the personal default, then sign out.
-# Everything is idempotent: a rotation of GROK_PASSWORD or OPENROUTER_API_KEY
-# takes effect on the next boot.
+# A rotation of GROK_PASSWORD or OPENROUTER_API_KEY takes effect on the next
+# boot automatically.
 node --input-type=module <<'NODE'
 import { randomBytes, scrypt as scryptCallback, randomUUID } from "node:crypto";
 import { promisify } from "node:util";
@@ -113,8 +118,8 @@ const publicUrl = (process.env.PAPERCLIP_AUTH_PUBLIC_BASE_URL || process.env.PAP
 // or PAPERCLIP_PUBLIC_URL. Calling over loopback with the public Origin fails
 // ("Board mutation requires trusted browser origin") because the Host header is
 // 127.0.0.1. The guard also accepts PAPERCLIP_PUBLIC_URL verbatim, so send the
-// public Origin with a Host that matches it: request the API through the public
-// URL when it is known, and loopback otherwise.
+// public Origin with a Host that matches it: request the API through the
+// public URL when it is known, and loopback otherwise.
 const apiBase = publicUrl || `http://127.0.0.1:${port}`;
 const email = "owner@grok.local";
 const password = process.env.GROK_PASSWORD;
@@ -240,42 +245,67 @@ try {
       }
     }
 
-    // ---- 2-4. Register the AI connection through the app's own API --------
+    // ---- 2-4. Re-register the AI connection through the app's own API --------
     if (!openRouterKey) {
-      console.log("Grok seed: OPENROUTER_API_KEY not set; skipping AI connection registration.");
+      console.log("Grok seed: OPENROUTER_API_KEY not set; leaving existing AI connections untouched.");
     } else {
       const [company] = await sql`select id from companies where status = 'active' order by created_at asc limit 1`;
       if (!company?.id) {
         console.log("Grok seed: no active company yet; AI connection will register on the next boot.");
       } else {
         const companyId = company.id;
+
+        // Remove every existing AI connection for this company so the new one
+        // is saved with THIS boot's master key. The ephemeral disk means a key
+        // saved by an earlier boot can no longer be decrypted; deleting and
+        // re-creating is the only way the credential stays usable. Tables
+        // follow the schema in packages/db: tool_connections,
+        // connection_grants, connection_grant_members,
+        // tool_connection_installs, ai_provider_defaults.
+        const stale = await sql`select count(*)::int as n from tool_connections
+                                 where company_id = ${companyId} and connection_purpose = 'ai'`;
+        if ((stale[0]?.n ?? 0) > 0) {
+          await sql`delete from tool_connection_installs
+                    where connection_id in (
+                      select id from tool_connections
+                      where company_id = ${companyId} and connection_purpose = 'ai')`;
+          await sql`delete from connection_grant_members
+                    where grant_id in (
+                      select id from connection_grants
+                      where connection_id in (
+                        select id from tool_connections
+                        where company_id = ${companyId} and connection_purpose = 'ai'))`;
+          await sql`delete from connection_grants
+                    where connection_id in (
+                      select id from tool_connections
+                      where company_id = ${companyId} and connection_purpose = 'ai')`;
+          await sql`delete from ai_provider_defaults where company_id = ${companyId}`;
+          await sql`delete from tool_connections
+                    where company_id = ${companyId} and connection_purpose = 'ai'`;
+          console.log(`Grok seed: removed ${stale[0].n} stale AI connection(s) encrypted with an earlier boot's key.`);
+        }
+
         const cookie = await signIn();
         console.log("Grok seed: signed in as the owner to register the AI connection.");
-        const list = await api(cookie, "GET", `/api/companies/${companyId}/ai-connections`);
-        const connections = list.payload?.connections;
-        if (Array.isArray(connections) && connections.length > 0) {
-          console.log(`Grok seed: ${connections.length} AI connection(s) already registered; leaving them untouched.`);
+        const created = await api(cookie, "POST", `/api/companies/${companyId}/ai-connections`, {
+          provider: "openrouter",
+          method: "api_key",
+          name: "OpenRouter",
+          ownership: "personal",
+          apiKey: openRouterKey,
+          allAgents: true,
+          agentIds: [],
+        });
+        if (!created.ok || !created.payload?.grantId) {
+          console.error(`Grok seed: AI connection registration failed (${created.status}): ${JSON.stringify(created.payload).slice(0, 300)}`);
         } else {
-          const created = await api(cookie, "POST", `/api/companies/${companyId}/ai-connections`, {
-            provider: "openrouter",
-            method: "api_key",
-            name: "OpenRouter",
-            ownership: "personal",
-            apiKey: openRouterKey,
-            allAgents: true,
-            agentIds: [],
+          const defaulted = await api(cookie, "PUT", `/api/companies/${companyId}/ai-connections/default`, {
+            grantId: created.payload.grantId,
           });
-          if (!created.ok || !created.payload?.grantId) {
-            console.error(`Grok seed: AI connection registration failed (${created.status}): ${JSON.stringify(created.payload).slice(0, 300)}`);
+          if (!defaulted.ok) {
+            console.error(`Grok seed: setting the personal default failed (${defaulted.status}): ${JSON.stringify(defaulted.payload).slice(0, 300)}`);
           } else {
-            const defaulted = await api(cookie, "PUT", `/api/companies/${companyId}/ai-connections/default`, {
-              grantId: created.payload.grantId,
-            });
-            if (!defaulted.ok) {
-              console.error(`Grok seed: setting the personal default failed (${defaulted.status}): ${JSON.stringify(defaulted.payload).slice(0, 300)}`);
-            } else {
-              console.log("Grok seed: OpenRouter registered as the owner's default AI connection for all agents.");
-            }
+            console.log("Grok seed: OpenRouter registered as the owner's default AI connection for all agents.");
           }
         }
         await api(cookie, "POST", "/api/auth/sign-out", {}).catch(() => {});
