@@ -1,60 +1,57 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { enforceGrokSingleModel, grokModelConfigured, grokModelName } from "./grok-model.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * grok-model.ts reads GROK_MODEL once at module load. Each test stubs the env
+ * and re-imports the module so the module-level constant reflects the stub.
+ */
+async function freshModule() {
+  vi.resetModules();
+  return import("./grok-model.js");
+}
 
 describe("Grok single-model policy", () => {
-  const ORIGINAL = process.env.GROK_MODEL;
-
-  beforeEach(() => {
-    // grok-model.ts reads the env once at module load, so tests exercise the
-    // current process state; restore afterwards to avoid cross-test leaks.
-  });
-
   afterEach(() => {
-    if (ORIGINAL === undefined) delete process.env.GROK_MODEL;
-    else process.env.GROK_MODEL = ORIGINAL;
+    vi.unstubAllEnvs();
     vi.resetModules();
   });
 
-  it("is a no-op when GROK_MODEL is unset", () => {
-    delete process.env.GROK_MODEL;
-    vi.resetModules();
-    const { enforceGrokSingleModel, grokModelConfigured } = await import("./grok-model.js");
+  it("is a no-op when GROK_MODEL is unset", async () => {
+    vi.stubEnv("GROK_MODEL", "");
+    const { enforceGrokSingleModel, grokModelConfigured, grokModelName } = await freshModule();
     const config = { provider: "opencode", model: "openrouter/anything/else" };
     expect(grokModelConfigured()).toBe(false);
+    expect(grokModelName()).toBeNull();
     expect(enforceGrokSingleModel(config)).toBe(config);
   });
 
-  it("forces an OpenCode runner onto GROK_MODEL", () => {
+  it("forces an OpenCode runner onto GROK_MODEL", async () => {
     vi.stubEnv("GROK_MODEL", "openrouter/nvidia/nemotron-3-ultra");
-    vi.resetModules();
-    const { enforceGrokSingleModel, grokModelName } = await import("./grok-model.js");
+    const { enforceGrokSingleModel, grokModelName, grokModelConfigured } = await freshModule();
+    expect(grokModelConfigured()).toBe(true);
+    expect(grokModelName()).toBe("openrouter/nvidia/nemotron-3-ultra");
     const forced = enforceGrokSingleModel({ provider: "opencode", model: "openrouter/deepseek/old" });
     expect(forced).toMatchObject({ provider: "opencode", model: "openrouter/nvidia/nemotron-3-ultra" });
-    expect(grokModelName()).toBe("openrouter/nvidia/nemotron-3-ultra");
   });
 
-  it("does not force the model on non-OpenCode providers", () => {
+  it("does not force the model on non-OpenCode providers", async () => {
     vi.stubEnv("GROK_MODEL", "openrouter/nvidia/nemotron-3-ultra");
-    vi.resetModules();
-    const { enforceGrokSingleModel } = await import("./grok-model.js");
+    const { enforceGrokSingleModel } = await freshModule();
     const codex = { provider: "codex", model: "gpt-6.1-sol" };
     expect(enforceGrokSingleModel(codex)).toBe(codex);
     const acpx = { provider: "acpx", acpxAgent: "claude", model: "claude-opus-5-5" };
     expect(enforceGrokSingleModel(acpx)).toBe(acpx);
   });
 
-  it("is idempotent on an already-forced config", () => {
+  it("is idempotent on an already-forced config", async () => {
     vi.stubEnv("GROK_MODEL", "openrouter/nvidia/nemotron-3-ultra");
-    vi.resetModules();
-    const { enforceGrokSingleModel } = await import("./grok-model.js");
+    const { enforceGrokSingleModel } = await freshModule();
     const once = enforceGrokSingleModel({ provider: "opencode", model: "openrouter/deepseek/old" });
     expect(enforceGrokSingleModel(once)).toBe(once);
   });
 
-  it("passes through null/undefined configs untouched", () => {
+  it("passes through null and undefined configs untouched", async () => {
     vi.stubEnv("GROK_MODEL", "openrouter/nvidia/nemotron-3-ultra");
-    vi.resetModules();
-    const { enforceGrokSingleModel } = await import("./grok-model.js");
+    const { enforceGrokSingleModel } = await freshModule();
     expect(enforceGrokSingleModel(undefined)).toBeUndefined();
     expect(enforceGrokSingleModel(null)).toBeNull();
   });
