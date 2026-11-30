@@ -19,6 +19,7 @@ import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { agentRecordQueries, type UpdateAgentOptions, type AgentConfigurationPatch, type AgentConfigurationRecord, isPlainRecord, buildConfigSnapshot,
   hasConfigPatchFields, changedPendingApprovalConfigFields, diffConfigSnapshot, jsonEqual } from "../lib/agent-records.js";
 import { CEO_HIRING_DENIAL_KEY, ceoHiringDenial, normalizeAgentPermissions } from "../lib/agent-permissions.js";
+import { enforceGrokSingleModel } from "../lib/grok-model.js";
 import type { ActivityPublication } from "../types/activity-publication.js";
 import { logActivity } from "./activity-log.js";
 import { secretService, assertClaudeOAuthBindingInvariant } from "./secrets.js";
@@ -111,18 +112,18 @@ export async function prepareAgentConfiguration(db: Db, existing: AgentConfigura
       normalizedPatch.adapterConfig,
       { adapterType: (normalizedPatch.adapterType ?? existing.adapterType) as string },
     );
-    normalizedPatch.adapterConfig = normalizePaperclipRunnerAdapterConfig(
+    normalizedPatch.adapterConfig = enforceGrokSingleModel(normalizePaperclipRunnerAdapterConfig(
       (normalizedPatch.adapterType ?? existing.adapterType) as string,
       normalizedAdapterConfig,
-    );
+    ));
   } else if (
     Object.prototype.hasOwnProperty.call(normalizedPatch, "adapterType")
     && isPlainRecord(existing.adapterConfig)
   ) {
-    normalizedPatch.adapterConfig = normalizePaperclipRunnerAdapterConfig(
+    normalizedPatch.adapterConfig = enforceGrokSingleModel(normalizePaperclipRunnerAdapterConfig(
       normalizedPatch.adapterType as string,
       existing.adapterConfig,
-    );
+    ));
   }
   if(normalizedPatch.adapterType!==undefined&&normalizedPatch.adapterType!==existing.adapterType
     ||normalizedPatch.adapterConfig!==undefined&&!jsonEqual(normalizedPatch.adapterConfig,existing.adapterConfig))
