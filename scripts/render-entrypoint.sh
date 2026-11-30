@@ -108,8 +108,14 @@ const scrypt = promisify(scryptCallback);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const port = Number(process.env.PORT || 3100);
-const localBase = `http://127.0.0.1:${port}`;
 const publicUrl = (process.env.PAPERCLIP_AUTH_PUBLIC_BASE_URL || process.env.PAPERCLIP_PUBLIC_URL || "").replace(/\/+$/, "");
+// The board-mutation CSRF guard trusts an Origin that matches the request Host
+// or PAPERCLIP_PUBLIC_URL. Calling over loopback with the public Origin fails
+// ("Board mutation requires trusted browser origin") because the Host header is
+// 127.0.0.1. The guard also accepts PAPERCLIP_PUBLIC_URL verbatim, so send the
+// public Origin with a Host that matches it: request the API through the public
+// URL when it is known, and loopback otherwise.
+const apiBase = publicUrl || `http://127.0.0.1:${port}`;
 const email = "owner@grok.local";
 const password = process.env.GROK_PASSWORD;
 const openRouterKey = process.env.OPENROUTER_API_KEY;
@@ -134,7 +140,7 @@ try {
 let healthy = false;
 for (let attempt = 0; attempt < 120; attempt++) {
   try {
-    const res = await fetch(`${localBase}/api/health`);
+    const res = await fetch(`${apiBase}/api/health`);
     if (res.ok) { healthy = true; break; }
   } catch { /* not up yet */ }
   await sleep(2500);
@@ -148,9 +154,12 @@ const dbUrl = process.env.DATABASE_URL;
 const sql = postgres(dbUrl, { max: 1, idle_timeout: 5, connect_timeout: 10, prepare: false });
 
 async function signIn() {
-  const res = await fetch(`${localBase}/api/auth/sign-in/email`, {
+  const res = await fetch(`${apiBase}/api/auth/sign-in/email`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...(publicUrl ? { Origin: publicUrl } : {}) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(publicUrl ? { Origin: publicUrl } : {}),
+    },
     body: JSON.stringify({ email, password }),
   });
   if (!res.ok) {
@@ -163,7 +172,7 @@ async function signIn() {
 }
 
 async function api(cookie, method, path, body) {
-  const res = await fetch(`${localBase}${path}`, {
+  const res = await fetch(`${apiBase}${path}`, {
     method,
     headers: {
       "Content-Type": "application/json",
