@@ -56,6 +56,15 @@ export function MobileBottomNav({ visible }: MobileBottomNavProps) {
   const { path: homePath } = useCompanyHomePath();
   const { enabled: responsibilitiesHome } = useResponsibilitiesEnabled();
 
+  // Grok: this bar never renders on chat routes — the full-screen Grok chat
+  // shell owns the whole screen there (its own header ••• menu carries
+  // navigation). It only appears on the operational surfaces (Tasks, Agents,
+  // Inbox, Home), where the desktop sidebar is unreachable on a phone.
+  const isChatRoute = useMemo(
+    () => /^\/[^/]+\/chats(?:\/|$)/.test(location.pathname),
+    [location.pathname],
+  );
+
   // PAP-670: with both flags off the bar is the original Home · Tasks · + ·
   // Agents · Inbox. Agent Chat adds Chat in the second slot (Home · Chat · + ·
   // Tasks · Agents). Combined Inbox + Task List drops Inbox as a destination —
@@ -66,7 +75,7 @@ export function MobileBottomNav({ visible }: MobileBottomNavProps) {
       ...(responsibilitiesHome
         ? [{ type: "link", to: homePath, label: "Home", icon: House } as MobileNavItem]
         : []),
-      { type: "link", to: "/chats", label: "NEXUS", icon: MessageCircle },
+      { type: "link", to: "/chats", label: "Grok", icon: MessageCircle },
       { type: "link", to: "/issues", label: "Tasks", icon: CircleCheck },
       { type: "link", to: "/decisions", label: "Inbox", icon: Inbox, badge: attentionCount },
       { type: "action", label: "New task", icon: SquarePen, onClick: () => openNewIssue() },
@@ -85,7 +94,7 @@ export function MobileBottomNav({ visible }: MobileBottomNavProps) {
     ] : [
       { type: "link", to: homePath, label: "Home", icon: House },
       ...(agentChatEnabled
-        ? [{ type: "link", to: "/chats", label: "Chat", icon: MessageCircle } as MobileNavItem]
+        ? [{ type: "link", to: "/chats", label: "Grok", icon: MessageCircle } as MobileNavItem]
         : []),
       { type: "action", label: "New Task", icon: SquarePen, onClick: () => openNewIssue() },
       {
@@ -102,6 +111,8 @@ export function MobileBottomNav({ visible }: MobileBottomNavProps) {
     ],
     [openNewIssue, inboxBadge.inbox, agentChatEnabled, combinedInboxTasksEnabled, coordinatorWorkspaceEnabled, attentionCount, homePath, responsibilitiesHome],
   );
+
+  if (isChatRoute) return null;
 
   return (
     <nav
