@@ -6,7 +6,6 @@ import { describeError } from "@/api/errors";
 import { queryKeys } from "@/lib/queryKeys";
 import { useNavigate } from "@/lib/router";
 import type { Agent, Issue } from "@paperclipai/shared";
-import { NexusModelSelector } from "./NexusModelSelector";
 import { AgentAvatar } from "@/components/AgentAvatar";
 
 interface Props {
@@ -40,6 +39,10 @@ function statusLabel(status: string | null | undefined): string {
  * (agent-conversations.ts `isConversationReset`): everything before it is
  * excluded from the agent's replay context via the conversation boundary,
  * so the next turn starts a fresh context in the same thread.
+ *
+ * Grok note: the model selector is intentionally absent. The model is
+ * configured entirely on the backend (GROK_MODEL) — the frontend never
+ * selects, switches, or displays model configuration.
  */
 export function NexusChatHeader({ agent, issue, ensureIssue }: Props) {
   const { pushToast } = useToastActions();
@@ -146,7 +149,6 @@ export function NexusChatHeader({ agent, issue, ensureIssue }: Props) {
         >
           ＋ New chat
         </button>
-        <NexusModelSelector agent={agent} />
         <div ref={menuRef} style={{ position: "relative" }}>
           <button
             type="button"
