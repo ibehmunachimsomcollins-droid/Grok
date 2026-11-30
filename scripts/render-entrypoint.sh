@@ -46,7 +46,7 @@ const config = {
     allowedHostnames: [],
     serveUi: true
   },
-  auth: { baseUrlMode: "explicit", publicBaseUrl: publicUrl, disableSignUp: false },
+  auth: { baseUrlMode: "explicit", publicBaseUrl: publicUrl, disableSignUp: true },
   telemetry: { enabled: true },
   storage: { provider: "local_disk", localDisk: { baseDir: path.join(home, "instances", "default", "data", "storage") }, s3: { bucket: "paperclip", region: "us-east-1", prefix: "", forcePathStyle: false } },
   secrets: { provider: "local_encrypted", strictMode: true, localEncrypted: { keyFilePath: path.join(home, "instances", "default", "secrets", "master.key") } }
@@ -80,12 +80,14 @@ if (!existsSync(keyPath)) {
 NODE
 
 # Grok owner-account seeding. GROK_PASSWORD holds the single shared login
-# passphrase. On boot, if no instance admin exists yet, the owner account is
-# created directly in PostgreSQL (better-auth credential account with a
-# scrypt hash computed here with node:crypto — the same algorithm better-auth
-# verifies with). No invite links, no emails. On a brand-new database the
-# tables do not exist yet (the server applies migrations on boot), so a
-# failed seed is logged and the next restart seeds successfully.
+# passphrase. On every boot this upserts the owner account
+# (owner@grok.local) so the hash always matches the current GROK_PASSWORD
+# (rotating the env var rotates the login), and grants it instance_admin when
+# no admin exists yet. The hash uses node:crypto scrypt with the same
+# parameters better-auth verifies with. No invite links, no emails. On a
+# brand-new database the tables do not exist yet (the server applies
+# migrations on boot), so a failed seed is logged and the next restart seeds
+# successfully.
 echo "Render startup: seeding Grok owner account..."
 node --input-type=module <<'NODE'
 import { randomBytes, scrypt as scryptCallback, randomUUID } from "node:crypto";
@@ -116,25 +118,45 @@ if (!dbUrl || !password) {
 }
 const sql = postgres(dbUrl, { max: 1, idle_timeout: 5, connect_timeout: 10, prepare: false });
 try {
-  const admins = await sql`select count(*)::int as n from instance_user_roles where role = 'instance_admin'`;
-  if ((admins[0]?.n ?? 0) > 0) {
-    console.log("Grok seed: owner account already exists; nothing to do.");
-    process.exit(0);
-  }
   const now = new Date();
-  const userId = randomUUID();
   const email = "owner@grok.local";
   const salt = randomBytes(16).toString("hex");
   // better-auth's password hash format: "salt:hex(scrypt(password, salt, N=16384, r=16, p=1, 64))"
   const key = await scrypt(password.normalize("NFKC"), salt, 64, { N: 16384, r: 16, p: 1, maxmem: 512 * 1024 * 1024 });
   const hash = `${salt}:${key.toString("hex")}`;
-  await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at)
-            values (${userId}, 'Owner', ${email}, true, ${now}, ${now})`;
-  await sql`insert into account (id, issuer, account_id, provider_id, user_id, password, created_at, updated_at)
-            values (${randomUUID()}, 'local:credential', ${userId}, 'credential', ${userId}, ${hash}, ${now}, ${now})`;
-  await sql`insert into instance_user_roles (user_id, role, created_at, updated_at)
-            values (${userId}, 'instance_admin', ${now}, ${now})`;
-  console.log("Grok seed: owner account created with instance_admin role.");
+
+  // Upsert the owner user: find by email, create if missing.
+  const existing = await sql`select id from "user" where email = ${email} limit 1`;
+  let userId = existing[0]?.id;
+  if (!userId) {
+    userId = randomUUID();
+    await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at)
+              values (${userId}, 'Owner', ${email}, true, ${now}, ${now})`;
+  }
+
+  // Upsert the credential account: create if missing, refresh the hash if it
+  // exists (so a GROK_PASSWORD rotation takes effect on the next boot).
+  const account = await sql`select id from account where provider_id = 'credential' and user_id = ${userId} limit 1`;
+  if (account[0]?.id) {
+    await sql`update account set password = ${hash}, updated_at = ${now} where id = ${account[0].id}`;
+  } else {
+    await sql`insert into account (id, issuer, account_id, provider_id, user_id, password, created_at, updated_at)
+              values (${randomUUID()}, 'local:credential', ${userId}, 'credential', ${userId}, ${hash}, ${now}, ${now})
+              on conflict (provider_id, account_id) do update set password = ${hash}, updated_at = ${now}`;
+  }
+
+  // Grant instance_admin when no admin exists (first boot on a fresh or
+  // admin-less database). If an admin was already claimed, the owner still
+  // signs in — the instance keeps its existing admin alongside.
+  const admins = await sql`select count(*)::int as n from instance_user_roles where role = 'instance_admin'`;
+  if ((admins[0]?.n ?? 0) === 0) {
+    await sql`insert into instance_user_roles (user_id, role, created_at, updated_at)
+              values (${userId}, 'instance_admin', ${now}, ${now})
+              on conflict (user_id, role) do nothing`;
+    console.log("Grok seed: owner account created with instance_admin role.");
+  } else {
+    console.log("Grok seed: owner account synced (admin already present on this instance).");
+  }
 } catch (err) {
   console.error(`Grok seed: seed did not complete (a brand-new database applies migrations on first boot; a restart seeds it): ${err instanceof Error ? err.message : String(err)}`);
 } finally {
