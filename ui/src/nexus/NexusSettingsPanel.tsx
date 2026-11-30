@@ -2,7 +2,8 @@ import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { agentsApi } from "@/api/agents";
 import { adaptersApi } from "@/api/adapters";
-import { secretsApi } from "@/api/secrets";
+import { aiConnectionsApi } from "@/api/ai-connections";
+import { AiProviderSetup } from "@/components/ai-connections/AiProviderSetup";
 import { useCompany } from "@/context/CompanyContext";
 import { useToastActions } from "@/context/ToastContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -11,14 +12,14 @@ import { queryKeys } from "@/lib/queryKeys";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import type { Agent } from "@paperclipai/shared";
 
-type Section = "model" | "keys" | "connections" | "appearance" | "agent";
+type Section = "model" | "connections" | "integrations" | "appearance" | "agent";
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
-  { id: "model", label: "AI Model" },
-  { id: "keys", label: "API Keys" },
-  { id: "connections", label: "Connections" },
   { id: "appearance", label: "Appearance" },
-  { id: "agent", label: "Agent Look" },
+  { id: "model", label: "AI Model" },
+  { id: "connections", label: "Connections" },
+  { id: "integrations", label: "Integrations" },
+  { id: "agent", label: "Agent Design" },
 ];
 
 /**
@@ -54,8 +55,8 @@ export function NexusSettingsPanel({ onClose }: { onClose: () => void }) {
         </div>
         <div className="nexus-settings-panel-body">
           {section === "model" && <ModelSection />}
-          {section === "keys" && <KeysSection />}
           {section === "connections" && <ConnectionsSection />}
+          {section === "integrations" && <IntegrationsSection />}
           {section === "appearance" && <AppearanceSection />}
           {section === "agent" && <AgentDesignerSection />}
         </div>
@@ -78,12 +79,7 @@ function useSettingsData() {
     queryFn: () => adaptersApi.list({ companyId: selectedCompanyId! }),
     enabled: !!selectedCompanyId,
   });
-  const secrets = useQuery({
-    queryKey: ["nexus", "secrets", selectedCompanyId],
-    queryFn: () => secretsApi.list(selectedCompanyId!),
-    enabled: !!selectedCompanyId,
-  });
-  return { selectedCompanyId, agents, adapters, secrets };
+  return { selectedCompanyId, agents, adapters };
 }
 
 /* ---------- AI Model ---------- */
@@ -152,117 +148,78 @@ function ModelSection() {
   );
 }
 
-/* ---------- API Keys ---------- */
+/* ---------- Real AI account connection ---------- */
 
-function KeysSection() {
-  const { pushToast } = useToastActions();
+function ConnectionsSection() {
+  const { selectedCompanyId } = useCompany();
   const queryClient = useQueryClient();
-  const { selectedCompanyId, secrets } = useSettingsData();
-  const [name, setName] = useState("");
-  const [value, setValue] = useState("");
-
-  const createSecret = useMutation({
-    mutationFn: async () => {
-      if (!selectedCompanyId) throw new Error("No workspace selected");
-      if (!name.trim() || !value.trim()) throw new Error("Give the key a name and a value.");
-      return secretsApi.create(selectedCompanyId, { name: name.trim(), value: value.trim() });
-    },
-    onSuccess: () => {
-      setName("");
-      setValue("");
-      void queryClient.invalidateQueries({ queryKey: ["nexus", "secrets"] });
-      pushToast({ title: "Key saved", body: "The API key was saved securely. It will not be shown again.", tone: "success" });
-    },
-    onError: cause => {
-      pushToast({ title: "Couldn't save the key", body: describeError(cause).body, tone: "error" });
-    },
-  });
-
-  const disableSecret = useMutation({
-    mutationFn: (id: string) => secretsApi.disable(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["nexus", "secrets"] });
-      pushToast({ title: "Key turned off", body: "The key is disabled.", tone: "success" });
-    },
-    onError: cause => {
-      pushToast({ title: "Couldn't update the key", body: describeError(cause).body, tone: "error" });
-    },
-  });
+  const { pushToast } = useToastActions();
+  const [connecting, setConnecting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!selectedCompanyId) return <p className="nexus-settings-hint">Select a workspace first.</p>;
-  if (secrets.isPending) return <p className="nexus-settings-hint">Loading keys…</p>;
+
+  const finishConnection = async (binding: Parameters<React.ComponentProps<typeof AiProviderSetup>["onComplete"]>[0]) => {
+    try {
+      if (binding.mode !== "delegated") throw new Error("A private personal connection is required for this agent.");
+      await aiConnectionsApi.setDefault(selectedCompanyId, binding.grantId);
+      await queryClient.invalidateQueries({ queryKey: ["ai-connections", selectedCompanyId] });
+      await queryClient.invalidateQueries({ queryKey: ["agents"] });
+      setConnecting(false);
+      setError(null);
+      pushToast({ title: "AI account connected", body: "Your personal provider default is saved. The agent can now use this account.", tone: "success" });
+    } catch (cause) {
+      const message = describeError(cause).body;
+      setError(message);
+      pushToast({ title: "Connection saved, but default was not set", body: message, tone: "error" });
+    }
+  };
 
   return (
     <div className="nexus-settings-stack">
-      <div className="nexus-settings-card">
-        <h3 className="nexus-settings-card-title">Add an API key</h3>
-        <label className="nexus-field">
-          <span className="nexus-field-label">Key name</span>
-          <input
-            className="nexus-input-field nexus-input-field--block"
-            value={name}
-            onChange={event => setName(event.target.value)}
-            placeholder="e.g. OpenRouter"
-          />
-        </label>
-        <label className="nexus-field">
-          <span className="nexus-field-label">Key value</span>
-          <input
-            className="nexus-input-field nexus-input-field--block"
-            type="password"
-            value={value}
-            onChange={event => setValue(event.target.value)}
-            placeholder="Paste the key here"
-          />
-        </label>
-        <button
-          type="button"
-          className="nexus-button"
-          disabled={createSecret.isPending}
-          onClick={() => createSecret.mutate()}
-        >
-          Save key
-        </button>
-        <p className="nexus-settings-hint">For security, a saved key is never displayed again.</p>
-      </div>
-
-      <div className="nexus-settings-card">
-        <h3 className="nexus-settings-card-title">Saved keys</h3>
-        {(secrets.data ?? []).length === 0 && <p className="nexus-settings-hint">No keys saved yet.</p>}
-        {(secrets.data ?? []).map(secret => (
-          <div key={secret.id} className="nexus-list-row">
-            <span className="nexus-list-row-title">{secret.name}</span>
-            <span className="nexus-list-row-sub">{secret.status === "active" ? "Active" : "Off"}</span>
-            {secret.status === "active" ? (
-              <button
-                type="button"
-                className="nexus-button nexus-button--subtle"
-                disabled={disableSecret.isPending}
-                onClick={() => disableSecret.mutate(secret.id)}
-              >
-                Turn off
-              </button>
-            ) : (
-              <span className="nexus-list-row-note">••••••••</span>
-            )}
+      {connecting ? (
+        <div className="nexus-settings-card">
+          <div className="nexus-settings-card-head">
+            <h3 className="nexus-settings-card-title">Connect an AI provider</h3>
+            <button type="button" className="nexus-button nexus-button--subtle" onClick={() => { setConnecting(false); setError(null); }}>Cancel</button>
           </div>
-        ))}
-      </div>
+          <AiProviderSetup
+            companyId={selectedCompanyId}
+            personalOnly
+            onCancel={() => { setConnecting(false); setError(null); }}
+            onComplete={finishConnection}
+          />
+          {error && <p className="nexus-settings-error" role="alert">{error}</p>}
+        </div>
+      ) : (
+        <div className="nexus-settings-card">
+          <h3 className="nexus-settings-card-title">Your AI account</h3>
+          <p className="nexus-settings-hint">
+            Add your provider account here and make it your personal default. This is the credential the agent's “Responsible user's default” setting actually reads.
+          </p>
+          <button type="button" className="nexus-button" onClick={() => { setConnecting(true); setError(null); }}>
+            Connect AI provider
+          </button>
+          <p className="nexus-settings-hint">
+            Important: the old API Keys field stored generic workspace secrets. It did not connect a model provider, so adding a key there alone could not authenticate Dan. Existing saved secrets have not been deleted.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
 
-/* ---------- Connections ---------- */
+/* ---------- Integrations ---------- */
 
-function ConnectionsSection() {
+function IntegrationsSection() {
   return (
     <div className="nexus-settings-stack">
       <div className="nexus-settings-card">
-        <h3 className="nexus-settings-card-title">Connections</h3>
+        <h3 className="nexus-settings-card-title">Tools and integrations</h3>
         <p className="nexus-settings-hint">
-          Tools and integrations live in the Tools &amp; integrations catalog.
+          Connect the external tools and services your agent is allowed to use.
         </p>
-        <a className="nexus-button" href="/apps">Open Tools &amp; integrations</a>
+        <a className="nexus-button" href="/apps">Open integrations</a>
       </div>
     </div>
   );
