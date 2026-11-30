@@ -47,7 +47,7 @@ function statusLines(agent?: Agent): { title: string; sub: string } {
 }
 
 /**
- * The Orbit-style app frame: brand, New Chat pill, Chat History and Settings
+ * The Grok app frame: brand, New Chat pill, Chat History and Settings
  * in the desktop sidebar, a real agent status widget at the bottom, and the
  * chat surface on the right. Full screen on mobile with a bottom nav.
  */
@@ -58,11 +58,11 @@ export function NexusShell({ title, agent, conversationIssue, ensureIssue, child
 
   return (
     <div className="nexus-root">
-      <aside className="nexus-sidebar" aria-label="Nexus navigation">
+      <aside className="nexus-sidebar" aria-label="Grok navigation">
         <div className="nexus-sidebar-brand">
-          <div className="nexus-sidebar-brand-icon" aria-hidden="true">◎</div>
+          <div className="nexus-sidebar-brand-icon" aria-hidden="true">🤖</div>
           <div>
-            <span className="nexus-sidebar-brand-name">Nexus</span>
+            <span className="nexus-sidebar-brand-name">Grok</span>
             <span className="nexus-sidebar-brand-sub">AI Agent</span>
           </div>
         </div>
