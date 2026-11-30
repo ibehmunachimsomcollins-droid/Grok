@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useLocation } from "@/lib/router";
 import { NexusChatHeader } from "./NexusChatHeader";
 import { NexusSettingsPanel } from "./NexusSettingsPanel";
+import { NexusMobileNav } from "./NexusMobileNav";
 import type { Agent, Issue } from "@paperclipai/shared";
 
 export interface NexusShellProps {
@@ -131,6 +132,7 @@ export function NexusShell({ title, agent, conversationIssue, ensureIssue, child
         </main>
         {input}
       </div>
+      <NexusMobileNav />
     </div>
   );
 }
