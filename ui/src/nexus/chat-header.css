@@ -1,4 +1,6 @@
-/* Nexus chat header — Orbit-aligned identity block */
+/* Orbit chat header — identity block (avatar + name + status) and actions row.
+   Doubles as the shell's top bar when an agent is present, so it is sticky
+   like the plain header it replaces. */
 .nexus-chat-header {
   position: sticky;
   top: 0;
@@ -7,30 +9,65 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.75rem 1.25rem;
-  border-bottom: 1px solid var(--nexus-border-subtle);
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--nexus-border);
   background: var(--nexus-bg);
 }
 
 .nexus-chat-header-identity {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   min-width: 0;
 }
 
 .nexus-chat-header-avatar {
   flex-shrink: 0;
-  border-radius: 9999px;
 }
 
 .nexus-chat-header-name {
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  font-size: 1rem;
   color: var(--nexus-text);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Agent status: small glowing dot + plain-English label next to the name. */
+.nexus-status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #10B981;
+  flex-shrink: 0;
+  box-shadow: 0 0 8px #10B981;
+}
+
+.nexus-status-dot--running {
+  animation: nexus-status-pulse 1.6s ease-in-out infinite;
+}
+
+.nexus-status-dot--error {
+  background: #EF4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+}
+
+.nexus-status-dot--paused {
+  background: var(--nexus-text-muted);
+  box-shadow: none;
+}
+
+@keyframes nexus-status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.nexus-status-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--nexus-text-muted);
   white-space: nowrap;
 }
 
@@ -39,4 +76,42 @@
   align-items: center;
   gap: 0.5rem;
   flex-shrink: 0;
+}
+
+/* New chat pill, styled like the reference's sidebar pill. */
+.nexus-new-chat-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 9999px;
+  border: 1px solid var(--nexus-border);
+  background: var(--nexus-pill);
+  color: var(--nexus-text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.nexus-new-chat-button:hover:not(:disabled),
+.nexus-new-chat-button:focus-visible {
+  border-color: var(--nexus-text-muted);
+  background: var(--nexus-elevated);
+  outline: none;
+}
+
+.nexus-new-chat-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Inline rename box inside the three-dot menu. */
+.nexus-menu-rename {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  min-width: 12rem;
 }
