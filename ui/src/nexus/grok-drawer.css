@@ -1,0 +1,192 @@
+/*
+ * Grok drawer — the mobile-first navigation surface. One overlay, one
+ * slide-over panel, 44px touch targets, safe-area aware, no competing chrome.
+ */
+
+.grok-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  border: none;
+  padding: 0;
+  width: 100%;
+  background: rgba(0, 0, 0, 0.55);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+
+.grok-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 61;
+  width: min(78vw, 20rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 0.9rem calc(1rem + env(safe-area-inset-left, 0px));
+  background: var(--nexus-surface, #16161B);
+  border-right: 1px solid var(--nexus-border, #2C2C35);
+  box-shadow: 24px 0 48px rgba(0, 0, 0, 0.45);
+  animation: grok-drawer-in 180ms ease-out;
+}
+
+@keyframes grok-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.grok-drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.25rem 0.35rem 0.75rem;
+}
+
+.grok-drawer-brand-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #3A3A45, #16161B 70%);
+  border: 1px solid var(--nexus-border, #2C2C35);
+  font-size: 1.2rem;
+}
+
+.grok-drawer-brand-name,
+.grok-drawer-brand-sub {
+  display: block;
+  line-height: 1.2;
+}
+
+.grok-drawer-brand-name {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--nexus-text, #FFFFFF);
+}
+
+.grok-drawer-brand-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--nexus-text-muted, #8A8A93);
+}
+
+.grok-drawer-newchat {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--nexus-border, #2C2C35);
+  background: var(--nexus-pill, #25252E);
+  color: var(--nexus-text, #FFFFFF);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.grok-drawer-newchat:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.grok-drawer-newchat:not(:disabled):hover,
+.grok-drawer-newchat:not(:disabled):focus-visible {
+  background: var(--nexus-elevated, #2C2C35);
+  outline: none;
+}
+
+.grok-drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.grok-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 0.75rem;
+  border: none;
+  background: transparent;
+  color: var(--nexus-text, #FFFFFF);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.grok-drawer-item:hover,
+.grok-drawer-item:focus-visible {
+  background: var(--nexus-glow, rgba(255, 255, 255, 0.05));
+  outline: none;
+}
+
+.grok-drawer-item--active {
+  background: var(--nexus-glow, rgba(255, 255, 255, 0.05));
+}
+
+.grok-drawer-spacer {
+  flex: 1;
+}
+
+.grok-drawer-status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--nexus-border, #2C2C35);
+  background: color-mix(in srgb, var(--nexus-pill, #25252E) 60%, transparent);
+}
+
+.grok-drawer-status-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.grok-drawer-status-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--nexus-text, #FFFFFF);
+}
+
+.grok-drawer-status-sub {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--nexus-text-muted, #8A8A93);
+}
+
+/* Hamburger button in the plain (no-agent) header. */
+.grok-hamburger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--nexus-text, #FFFFFF);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.grok-hamburger:hover,
+.grok-hamburger:focus-visible {
+  background: var(--nexus-glow, rgba(255, 255, 255, 0.05));
+  outline: none;
+}
