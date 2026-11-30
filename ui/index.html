@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#101114" />
+    <meta name="theme-color" content="#0A0A0C" />
     <meta name="apple-mobile-web-app-title" content="NEXUS" />
     <title>NEXUS</title>
     <!-- PAPERCLIP_RUNTIME_BRANDING_START -->
@@ -19,24 +19,25 @@
     <script>
       (() => {
         const key = "paperclip.theme";
-        const darkThemeColor = "#18181b";
-        const lightThemeColor = "#ffffff";
+        const themeColor = { dark: "#0A0A0C", light: "#F7F7F8", mono: "#000000" };
         try {
           const stored = window.localStorage.getItem(key);
           const prefersDark =
             typeof window.matchMedia === "function" &&
             window.matchMedia("(prefers-color-scheme: dark)").matches;
           const fallback = prefersDark ? "dark" : "light";
-          const theme = stored === "light" || stored === "dark" ? stored : fallback;
-          const isDark = theme === "dark";
+          const theme = ["light", "dark", "mono"].includes(stored) ? stored : fallback;
+          const isDark = theme === "dark" || theme === "mono";
           document.documentElement.classList.toggle("dark", isDark);
+          document.documentElement.setAttribute("data-theme", theme);
           document.documentElement.style.colorScheme = isDark ? "dark" : "light";
           const themeColorMeta = document.querySelector('meta[name="theme-color"]');
           if (themeColorMeta) {
-            themeColorMeta.setAttribute("content", isDark ? darkThemeColor : lightThemeColor);
+            themeColorMeta.setAttribute("content", themeColor[theme]);
           }
         } catch {
           document.documentElement.classList.add("dark");
+          document.documentElement.setAttribute("data-theme", "dark");
           document.documentElement.style.colorScheme = "dark";
         }
       })();
