@@ -52,7 +52,7 @@ const config = {
   secrets: { provider: "local_encrypted", strictMode: true, localEncrypted: { keyFilePath: path.join(home, "instances", "default", "secrets", "master.key") } }
 };
 writeFileSync(configPath, JSON.stringify(config, null, 2), { mode: 0o600 });
-console.log("Render startup: wrote persistent Paperclip configuration from environment.");
+console.log("Render startup: wrote persistent Grok configuration from environment.");
 
 // The agent-run setup path opens the secrets key store read-only and fails the
 // whole run with "Secrets master key file is missing" when the key file does
@@ -79,26 +79,24 @@ if (!existsSync(keyPath)) {
 }
 NODE
 
-# One-time first-admin (bootstrap CEO) invite, opt-in via PAPERCLIP_BOOTSTRAP_ADMIN=1.
-# Mints the invite row directly in PostgreSQL with a small Node process that uses
-# the postgres driver already bundled in the image — no npx download, ~2 seconds,
-# and it exits BEFORE the server starts so the free instance's 512MB of RAM is
-# never contended. Mirrors `paperclipai auth bootstrap-ceo` (cli/src/commands/
-# auth-bootstrap-ceo.ts): refuses once an instance_admin exists, revokes any
-# outstanding bootstrap invites first. On a brand-new database the tables do not
-# exist yet (the server applies migrations on boot), so a failed mint is logged
-# and the next restart mints successfully.
-if [ "${PAPERCLIP_BOOTSTRAP_ADMIN:-0}" = "1" ]; then
-  echo "Render startup: checking first-admin bootstrap invite (PAPERCLIP_BOOTSTRAP_ADMIN=1)..."
-  node --input-type=module <<'NODE'
-import { createHash, randomBytes } from "node:crypto";
+# Grok owner-account seeding. GROK_PASSWORD holds the single shared login
+# passphrase. On boot, if no instance admin exists yet, the owner account is
+# created directly in PostgreSQL (better-auth credential account with a
+# scrypt hash computed here with node:crypto — the same algorithm better-auth
+# verifies with). No invite links, no emails. On a brand-new database the
+# tables do not exist yet (the server applies migrations on boot), so a
+# failed seed is logged and the next restart seeds successfully.
+echo "Render startup: seeding Grok owner account..."
+node --input-type=module <<'NODE'
+import { randomBytes, scrypt as scryptCallback, randomUUID } from "node:crypto";
+import { promisify } from "node:util";
+
+const scrypt = promisify(scryptCallback);
 
 let postgres;
 try {
   postgres = (await import("postgres")).default;
 } catch {
-  // pnpm layout: the bundled driver is not at the top of node_modules but under
-  // node_modules/.pnpm/postgres@<version>/node_modules/postgres. Resolve it there.
   try {
     const fs = await import("node:fs");
     const pnpmDir = "/app/node_modules/.pnpm";
@@ -106,43 +104,42 @@ try {
     if (!candidate) throw new Error("postgres package not found under " + pnpmDir);
     postgres = (await import(`${pnpmDir}/${candidate}/node_modules/postgres/src/index.js`)).default;
   } catch (fallbackErr) {
-    console.error(`Render bootstrap: postgres driver not resolvable in this image; skipping invite mint. (${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)})`);
+    console.error(`Grok seed: postgres driver not resolvable in this image; skipping seed. (${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)})`);
     process.exit(0);
   }
 }
 const dbUrl = process.env.DATABASE_URL;
-const publicUrl = (process.env.PAPERCLIP_AUTH_PUBLIC_BASE_URL || process.env.PAPERCLIP_PUBLIC_URL || "").replace(/\/+$/, "");
-if (!dbUrl || !publicUrl) {
-  console.error("Render bootstrap: DATABASE_URL or public URL missing; skipping invite mint.");
+const password = process.env.GROK_PASSWORD;
+if (!dbUrl || !password) {
+  console.error("Grok seed: DATABASE_URL or GROK_PASSWORD missing; skipping seed.");
   process.exit(0);
 }
 const sql = postgres(dbUrl, { max: 1, idle_timeout: 5, connect_timeout: 10, prepare: false });
 try {
   const admins = await sql`select count(*)::int as n from instance_user_roles where role = 'instance_admin'`;
   if ((admins[0]?.n ?? 0) > 0) {
-    console.log("Render bootstrap: instance admin already exists; no invite minted.");
+    console.log("Grok seed: owner account already exists; nothing to do.");
     process.exit(0);
   }
   const now = new Date();
-  await sql`update invites
-              set revoked_at = ${now}, updated_at = ${now}
-            where invite_type = 'bootstrap_ceo'
-              and revoked_at is null
-              and accepted_at is null
-              and expires_at > ${now}`;
-  const token = `pcp_bootstrap_${randomBytes(24).toString("hex")}`;
-  const tokenHash = createHash("sha256").update(token).digest("hex");
-  const expiresAt = new Date(Date.now() + 168 * 60 * 60 * 1000);
-  await sql`insert into invites (invite_type, token_hash, allowed_join_types, expires_at, invited_by_user_id)
-            values ('bootstrap_ceo', ${tokenHash}, 'human', ${expiresAt}, 'system')`;
-  console.log(`Render bootstrap: FIRST-ADMIN INVITE URL: ${publicUrl}/invite/${token}`);
-  console.log(`Render bootstrap: invite expires at ${expiresAt.toISOString()} — open the URL and claim it to create the admin account.`);
+  const userId = randomUUID();
+  const email = "owner@grok.local";
+  const salt = randomBytes(16).toString("hex");
+  // better-auth's password hash format: "salt:hex(scrypt(password, salt, N=16384, r=16, p=1, 64))"
+  const key = await scrypt(password.normalize("NFKC"), salt, 64, { N: 16384, r: 16, p: 1, maxmem: 512 * 1024 * 1024 });
+  const hash = `${salt}:${key.toString("hex")}`;
+  await sql`insert into "user" (id, name, email, email_verified, created_at, updated_at)
+            values (${userId}, 'Owner', ${email}, true, ${now}, ${now})`;
+  await sql`insert into account (id, issuer, account_id, provider_id, user_id, password, created_at, updated_at)
+            values (${randomUUID()}, 'local:credential', ${userId}, 'credential', ${userId}, ${hash}, ${now}, ${now})`;
+  await sql`insert into instance_user_roles (user_id, role, created_at, updated_at)
+            values (${userId}, 'instance_admin', ${now}, ${now})`;
+  console.log("Grok seed: owner account created with instance_admin role.");
 } catch (err) {
-  console.error(`Render bootstrap: invite mint did not complete (a brand-new database applies migrations on first boot; a restart mints it): ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`Grok seed: seed did not complete (a brand-new database applies migrations on first boot; a restart seeds it): ${err instanceof Error ? err.message : String(err)}`);
 } finally {
   await sql.end({ timeout: 5 }).catch(() => {});
 }
 NODE
-fi
 
 exec node server/dist-runtime/index.mjs
