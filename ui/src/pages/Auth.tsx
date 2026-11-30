@@ -12,7 +12,7 @@ import { getRememberedInvitePath } from "../lib/invite-memory";
 import { Button } from "@/components/ui/button";
 import { PaperclipLoading } from "@/components/AnimatedPaperclipIcon";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { QueryErrorState, useQueryView } from "../components/QueryView";
+import { QueryErrorState } from "../components/QueryView";
 
 export function AuthPage() {
   const queryClient = useQueryClient();
