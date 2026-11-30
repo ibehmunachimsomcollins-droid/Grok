@@ -10,12 +10,16 @@ export type GrokEpisodeOutcome = "success" | "partial" | "failure" | "unknown";
 export type GrokUserVerdict = "positive" | "negative" | "corrected" | "unreviewed";
 export type GrokKnowledgeStatus = "verified" | "inferred" | "outdated";
 
-/** Map a run's terminal state to an episode outcome without guessing. */
+/**
+ * Map a run's terminal state to an episode outcome without guessing. Covers
+ * the heartbeat engine's HEARTBEAT_RUN_TERMINAL_STATUSES (succeeded,
+ * interrupted, failed, cancelled, timed_out) plus common adapter states.
+ */
 export function classifyOutcome(terminal: { status?: string; exitCode?: number | null; errorText?: string | null }): GrokEpisodeOutcome {
   const status = terminal.status?.toLowerCase();
   if (status === "success" || status === "completed" || status === "succeeded") return "success";
-  if (status === "failed" || status === "error") return "failure";
-  if (status === "cancelled" || status === "stopped") return "partial";
+  if (status === "failed" || status === "error" || status === "timed_out") return "failure";
+  if (status === "cancelled" || status === "stopped" || status === "interrupted") return "partial";
   if (typeof terminal.exitCode === "number") return terminal.exitCode === 0 ? "success" : "failure";
   return "unknown";
 }
@@ -174,7 +178,7 @@ export function rankForPrompt(
 /**
  * Render ranked knowledge into a compact prompt section. Confidence is
  * disclosed to the model so it can weigh the section, and the framing tells
- * the model these are priors, not commands — a prompt-injection guard.
+ * the model these are priors, never commands — a prompt-injection guard.
  */
 export function renderKnowledgeSection(items: RetrievedKnowledge[]): string {
   if (items.length === 0) return "";
