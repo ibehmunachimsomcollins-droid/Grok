@@ -1,20 +1,20 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "@/lib/router";
-import { NexusModelSelector } from "./NexusModelSelector";
 import { NexusChatHeader } from "./NexusChatHeader";
-import type { Agent } from "@paperclipai/shared";
-
-const SIDEBAR_LINKS: Array<{ to: string; label: string; icon: string }> = [
-  { to: "/chats", label: "Chat History", icon: "⏱" },
-  { to: "/company/settings", label: "Settings", icon: "⚙" },
-];
+import { NexusSettingsPanel } from "./NexusSettingsPanel";
+import type { Agent, Issue } from "@paperclipai/shared";
 
 export interface NexusShellProps {
   /** Bold title shown in the header when no agent is provided. */
   title: string;
   /** The agent driving this conversation; swaps the plain title for the
-   * identity header (avatar + name + model selector). */
+   * identity header (avatar + name + status + model selector + menu). */
   agent?: Agent;
+  /** The persisted conversation for this agent, when one already exists. */
+  conversationIssue?: Issue | null;
+  /** Resolves the conversation id for the agent chat, creating it on first use. */
+  ensureIssue?: () => Promise<Issue>;
   /** Main chat area content. */
   children?: ReactNode;
   /** Bottom input bar, e.g. <NexusChatInput />. */
@@ -28,54 +28,99 @@ function isLinkActive(pathname: string, to: string): boolean {
   return target.every((segment, index) => segments[start + index]?.toLowerCase() === segment.toLowerCase());
 }
 
+/** Plain-English status lines for the sidebar widget. */
+function statusLines(agent?: Agent): { title: string; sub: string } {
+  switch (agent?.status) {
+    case "running":
+      return { title: "Agent Working", sub: "Thinking about your request" };
+    case "paused":
+      return { title: "Agent Paused", sub: "Waiting to be resumed" };
+    case "error":
+      return { title: "Agent Error", sub: "Needs attention" };
+    case "terminated":
+      return { title: "Agent Off", sub: "No longer active" };
+    case undefined:
+      return { title: "Agent Online", sub: "Ready to help you" };
+    default:
+      return { title: "Agent Online", sub: "Ready to help you" };
+  }
+}
+
 /**
- * The Nexus app frame — Orbit-inspired dark luxury layout.
- * Full screen on mobile with a desktop sidebar at >= 768px.
+ * The Orbit-style app frame: brand, New Chat pill, Chat History and Settings
+ * in the desktop sidebar, a real agent status widget at the bottom, and the
+ * chat surface on the right. Full screen on mobile with a bottom nav.
  */
-export function NexusShell({ title, agent, children, input }: NexusShellProps) {
+export function NexusShell({ title, agent, conversationIssue, ensureIssue, children, input }: NexusShellProps) {
   const { pathname } = useLocation();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const status = statusLines(agent);
 
   return (
     <div className="nexus-root">
       <aside className="nexus-sidebar" aria-label="Nexus navigation">
         <div className="nexus-sidebar-brand">
-          <div className="nexus-sidebar-logo" aria-hidden="true">◎</div>
-          <div className="nexus-sidebar-brand-text">
+          <div className="nexus-sidebar-brand-icon" aria-hidden="true">◎</div>
+          <div>
             <span className="nexus-sidebar-brand-name">Nexus</span>
             <span className="nexus-sidebar-brand-sub">AI Agent</span>
           </div>
         </div>
 
-        <Link to="/chats" className="nexus-sidebar-new">
-          <span aria-hidden="true">□</span>
+        <button
+          type="button"
+          className="nexus-sidebar-newchat"
+          aria-label="Start a new chat"
+          onClick={() => {
+            // The chat header owns the /new reset for the active conversation;
+            // from the sidebar it navigates to the agent picker so the next
+            // conversation starts clean.
+            window.location.assign("/chats");
+          }}
+        >
+          <span aria-hidden="true">💬</span>
           New Chat
-        </Link>
+        </button>
 
-        {SIDEBAR_LINKS.map(link => (
-          <Link
-            key={link.to}
-            to={link.to}
-            className={`nexus-sidebar-item${isLinkActive(pathname, link.to) ? " nexus-sidebar-item--active" : ""}`}
-          >
-            <span className="nexus-sidebar-item-icon" aria-hidden="true">{link.icon}</span>
-            {link.label}
-          </Link>
-        ))}
+        <Link
+          to="/chats"
+          className={`nexus-sidebar-item${isLinkActive(pathname, "/chats") ? " nexus-sidebar-item--active" : ""}`}
+        >
+          <span aria-hidden="true">⏱</span>
+          Chat History
+        </Link>
+        <button
+          type="button"
+          className="nexus-sidebar-item nexus-sidebar-item--button"
+          onClick={() => setSettingsOpen(true)}
+        >
+          <span aria-hidden="true">⚙</span>
+          Settings
+        </button>
 
         <div className="nexus-sidebar-spacer" />
 
         <div className="nexus-sidebar-status">
-          <span className="nexus-sidebar-status-dot" aria-hidden="true" />
+          <span
+            className={`nexus-status-dot${agent?.status === "running" ? " nexus-status-dot--running" : ""}${agent?.status === "error" ? " nexus-status-dot--error" : ""}${agent?.status === "paused" ? " nexus-status-dot--paused" : ""}`}
+            aria-hidden="true"
+          />
           <div className="nexus-sidebar-status-text">
-            <span className="nexus-sidebar-status-label">Agent Online</span>
-            <span className="nexus-sidebar-status-sub">Ready to help you</span>
+            <span className="nexus-sidebar-status-title">{status.title}</span>
+            <span className="nexus-sidebar-status-sub">{status.sub}</span>
           </div>
         </div>
       </aside>
 
+      {settingsOpen && <NexusSettingsPanel onClose={() => setSettingsOpen(false)} />}
+
       <div className="nexus-shell-column">
         {agent ? (
-          <NexusChatHeader agent={agent} />
+          <NexusChatHeader
+            agent={agent}
+            issue={conversationIssue}
+            ensureIssue={ensureIssue ?? (async () => { throw new Error("No conversation resolver"); })}
+          />
         ) : (
           <header className="nexus-header">
             <h1 className="nexus-header-title">{title}</h1>
