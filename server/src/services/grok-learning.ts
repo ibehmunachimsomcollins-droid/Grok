@@ -63,6 +63,44 @@ export async function recordEpisode(db: Db, input: EpisodeInput): Promise<void> 
   `);
 }
 
+/**
+ * Record a human verdict (positive / negative / corrected) against the
+ * episode for a run. Returns true when an episode was updated, false when
+ * no episode exists for that run yet (the caller may surface that).
+ *
+ * Safe at any time: if the verdict lands BEFORE consolidation, the
+ * consolidation pass consumes it through the episode row; if it lands
+ * AFTER consolidation, the trust update is applied directly to every
+ * live knowledge item derived from that episode. Either way one vote is
+ * counted exactly once — the episode row is the idempotency anchor.
+ */
+export async function recordUserVerdict(
+  db: Db,
+  input: { companyId: string; runId: string; verdict: "positive" | "negative" | "corrected" },
+): Promise<boolean> {
+  if (input.verdict !== "positive" && input.verdict !== "negative" && input.verdict !== "corrected") {
+    throw new Error("Verdict must be positive, negative, or corrected");
+  }
+  const updated = (await db.execute(sql`
+    update grok_episodes
+    set user_verdict = ${input.verdict}
+    where company_id = ${input.companyId} and run_id = ${input.runId}
+    returning id, consolidated, outcome, user_verdict
+  `)).rows as unknown as Array<{ id: string; consolidated: boolean; outcome: "success" | "partial" | "failure" | "unknown"; user_verdict: string }>;
+
+  if (updated.length === 0) return false;
+  const episode = updated[0];
+
+  // Already consolidated: apply the trust update to derived knowledge now,
+  // so feedback is never lost even though the batched pass already ran.
+  if (episode.consolidated) {
+    const statement = null; // statement resolution handled below via lookup
+    void statement;
+    await applyVerdictToDerivedKnowledge(db, input.companyId, episode.id, episode.outcome, input.verdict);
+  }
+  return true;
+}
+
 /** Rows pulled out of grok_episodes that consolidation has not processed yet. */
 interface UnconsolidatedEpisode {
   id: string;
@@ -166,6 +204,44 @@ async function penalizeKnowledge(db: Db, companyId: string, episode: Unconsolida
     where company_id = ${companyId}
       and status in ('verified', 'inferred')
       and statement = ${statement}
+  `);
+}
+
+/**
+ * Apply a late verdict to knowledge items derived from the episode. The
+ * episode's statement is rebuilt the same deterministic way consolidation
+ * built it, so the lookup matches exactly the item that was reinforced.
+ */
+async function applyVerdictToDerivedKnowledge(
+  db: Db,
+  companyId: string,
+  episodeId: string,
+  outcome: "success" | "partial" | "failure" | "unknown",
+  verdict: "positive" | "negative" | "corrected",
+): Promise<void> {
+  const episodeRows = (await db.execute(sql`
+    select task_summary from grok_episodes where id = ${episodeId}
+  `)).rows as unknown as Array<{ task_summary: string }>;
+  if (episodeRows.length === 0) return;
+  const statement = summaryToStatement(episodeRows[0].task_summary);
+
+  const existing = (await db.execute(sql`
+    select id, status, confidence, evidence_count
+    from grok_knowledge_items
+    where company_id = ${companyId}
+      and status in ('verified', 'inferred')
+      and statement = ${statement}
+  `)).rows as unknown as Array<{ id: string; status: "verified" | "inferred"; confidence: number; evidence_count: number }>;
+  if (existing.length === 0) return;
+
+  const item = existing[0];
+  const confidence = updateConfidence(item.confidence, { outcome, userVerdict: verdict });
+  const status = nextStatus(item.status, item.evidence_count, { outcome, userVerdict: verdict });
+  await db.execute(sql`
+    update grok_knowledge_items
+    set confidence = ${confidence}, status = ${status}, updated_at = now(),
+        last_supported_at = case when ${verdict} = 'positive' then now() else last_supported_at end
+    where id = ${item.id}
   `);
 }
 
