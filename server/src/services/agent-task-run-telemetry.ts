@@ -7,6 +7,7 @@ import { parseObject } from "../adapters/utils.js";
 import { logger } from "../middleware/logger.js";
 import { getTelemetryClient } from "../telemetry.js";
 import { resolveTelemetryPerson, withTelemetryActor } from "../telemetry-company-scope.js";
+import { recordEpisode } from "./grok-learning.js";
 
 type HeartbeatRun = typeof heartbeatRuns.$inferSelect;
 type TelemetryRun = Pick<HeartbeatRun,
@@ -317,4 +318,69 @@ export async function emitAgentTaskRunById(
   } catch (err) {
     logger.warn({ err, runId: input.runId }, "failed to load run for agent.task_run telemetry");
   }
+  // Grok learning: record an episode for this terminal run, best-effort.
+  // Same contract as the telemetry above — a learning failure must never
+  // fail or delay a run, and recordEpisode is idempotent per run.
+  try {
+    await recordGrokEpisodeForRun(db, input);
+  } catch (err) {
+    logger.warn({ err, runId: input.runId }, "failed to record Grok learning episode");
+  }
+}
+
+/**
+ * Grok learning hook: capture an episode whenever a run reaches a terminal
+ * status. emitAgentTaskRunById is invoked by the run engine on every
+ * terminal transition, so this is the single choke point for episodic
+ * memory. Uses the run's own fields only — no extra queries beyond one.
+ */
+async function recordGrokEpisodeForRun(
+  db: Db,
+  input: { runId: string; companyId: string },
+): Promise<void> {
+  const run = await db
+    .select({
+      id: heartbeatRuns.id,
+      companyId: heartbeatRuns.companyId,
+      agentId: heartbeatRuns.agentId,
+      status: heartbeatRuns.status,
+      error: heartbeatRuns.error,
+      errorCode: heartbeatRuns.errorCode,
+      startedAt: heartbeatRuns.startedAt,
+      finishedAt: heartbeatRuns.finishedAt,
+      contextSnapshot: heartbeatRuns.contextSnapshot,
+      triggerDetail: heartbeatRuns.triggerDetail,
+    })
+    .from(heartbeatRuns)
+    .where(and(eq(heartbeatRuns.id, input.runId), eq(heartbeatRuns.companyId, input.companyId)))
+    .then((rows) => rows[0] ?? null);
+  if (!run) return;
+
+  const snapshot = parseObject(run.contextSnapshot);
+  const issueId = typeof snapshot.issueId === "string" ? snapshot.issueId : null;
+  const taskSummary =
+    (typeof run.triggerDetail === "string" && run.triggerDetail.trim().length > 0
+      ? run.triggerDetail.trim()
+      : null) ??
+    (typeof snapshot.goal === "string" && snapshot.goal.trim().length > 0
+      ? snapshot.goal.trim()
+      : null) ??
+    `Run ${run.id} for agent ${run.agentId}`;
+
+  const startedAtMs = run.startedAt ? new Date(run.startedAt).getTime() : null;
+  const finishedAtMs = run.finishedAt ? new Date(run.finishedAt).getTime() : null;
+  const durationMs =
+    startedAtMs !== null && finishedAtMs !== null && finishedAtMs >= startedAtMs
+      ? finishedAtMs - startedAtMs
+      : null;
+
+  await recordEpisode(db, {
+    companyId: run.companyId,
+    agentId: run.agentId,
+    issueId: issueId && UUID_RE.test(issueId) ? issueId : null,
+    runId: run.id,
+    taskSummary,
+    terminal: { status: run.status, errorText: run.error },
+    durationMs,
+  });
 }
