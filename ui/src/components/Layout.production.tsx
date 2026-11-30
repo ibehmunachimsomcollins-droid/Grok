@@ -130,6 +130,8 @@ export function Layout() {
   const location = useLocation();
   const navigationType = useNavigationType();
   const isTaskDetailRoute = classifyShellRoute(location.pathname, companyPrefix).isTaskDetail;
+  // Chat routes use the dedicated Grok conversation interface instead of the legacy Paperclip navigation shell.
+  const isGrokChatRoute = /(?:^|\/)chats(?:\/|$)/i.test(location.pathname);
   const isCompanySettingsRoute = [
     "/company/settings",
     "/company/export",
@@ -454,6 +456,21 @@ export function Layout() {
       resetNavigationScroll(main);
     }
   }, [location.key, location.pathname, location.state, navigationType]);
+
+  if (isGrokChatRoute) {
+    return (
+      <ChatSetupSidebarProvider>
+        <div className="nexus-app-viewport">
+          <RouteErrorBoundary>
+            <Outlet />
+          </RouteErrorBoundary>
+          <BoardDialogs />
+          <ToastViewport />
+          <PluginAppShellOverlays localTrusted={health?.deploymentMode === "local_trusted"} />
+        </div>
+      </ChatSetupSidebarProvider>
+    );
+  }
 
   return (
     <ChatSetupSidebarProvider>
