@@ -3,66 +3,54 @@
    and retarget every design token the app reads. Colors only; no layout. */
 
 /* ---- Dark (default): near-black canvas, glass panels, white accent ---- */
+/* ---- Dark (default): layered graphite with soft silver contrast ---- */
 .dark {
   color-scheme: dark;
-  --background: #0A0A0C;
-  --background-alt: #0E0E12;
-  --foreground: #FFFFFF;
-
-  --card: #16161B;
-  --card-foreground: #FFFFFF;
-  --popover: #16161B;
-  --popover-foreground: #FFFFFF;
-
-  --primary: #FFFFFF;
-  --primary-foreground: #111827;
-
-  --secondary: #25252E;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1C1C22;
-  --muted-highlight: #2C2C35;
-  --muted-foreground: #8A8A93;
-  --accent: #2C2C35;
+  --background: #202124;
+  --background-alt: #25272B;
+  --foreground: #F2F1EE;
+  --card: #2A2C30;
+  --card-foreground: #F2F1EE;
+  --popover: #2D2F34;
+  --popover-foreground: #F2F1EE;
+  --primary: #F0F0EE;
+  --primary-foreground: #24262A;
+  --secondary: #36383D;
+  --secondary-foreground: #F2F1EE;
+  --muted: #303237;
+  --muted-highlight: #41434A;
+  --muted-foreground: #B8B8B4;
+  --accent: #41434A;
   --accent-foreground: #FFFFFF;
-
-  --destructive: #EF4444;
+  --destructive: #E06C6C;
   --destructive-foreground: #FFFFFF;
-
-  --border: #2C2C35;
-  --input: #2C2C35;
-  --ring: #8A8A93;
-
-  --scrollbar-thumb: #2C2C35;
-  --scrollbar-thumb-hover: #3A3A45;
-
-  --sidebar: #0E0E12;
-  --primary-sidebar-background: #12121A;
-  --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #FFFFFF;
-  --sidebar-primary-foreground: #111827;
-  --sidebar-accent: #2C2C35;
+  --border: #484A50;
+  --input: #45474D;
+  --ring: #B6B7BA;
+  --scrollbar-thumb: #55575D;
+  --scrollbar-thumb-hover: #707279;
+  --sidebar: #25272B;
+  --primary-sidebar-background: #2B2D32;
+  --sidebar-foreground: #F2F1EE;
+  --sidebar-primary: #F0F0EE;
+  --sidebar-primary-foreground: #24262A;
+  --sidebar-accent: #3B3D43;
   --sidebar-accent-foreground: #FFFFFF;
-  --sidebar-border: #2C2C35;
-  --sidebar-ring: #8A8A93;
-
-  --bubble-agent: #16161B;
-
-  --artifact-tile-hover: #25252E;
-  --artifact-pill: #2C2C35;
-  --artifact-pill-hover: #3A3A45;
-  --artifact-row: #16161B;
-  --artifact-row-hover: #25252E;
-  --artifact-shadow-sheet: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
-  --artifact-shadow-print: 0 3px 16px rgba(0, 0, 0, 0.4);
-
-  --side-panel-bg: #0A0A0C;
-  --side-panel-fg: #FFFFFF;
-  --streamlined-task-detail-bg: #0A0A0C;
-
-  /* Status hues: green online, calm grays elsewhere. */
-  --status-agent-idle: #10B981;
-  --status-task-icon-backlog: #8A8A93;
-  --status-task-icon-cancelled: #8A8A93;
+  --sidebar-border: #44464C;
+  --sidebar-ring: #B6B7BA;
+  --bubble-agent: #303237;
+  --artifact-tile-hover: #36383D;
+  --artifact-pill: #41434A;
+  --artifact-pill-hover: #50525A;
+  --artifact-row: #2A2C30;
+  --artifact-row-hover: #36383D;
+  --artifact-shadow-sheet: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.24));
+  --artifact-shadow-print: 0 3px 16px rgba(0, 0, 0, 0.24);
+  --side-panel-bg: #25272B;
+  --side-panel-fg: #F2F1EE;
+  --streamlined-task-detail-bg: #202124;
+  --status-agent-idle: #A8C5B2;
+  --status-task-icon-backlog: #B8B8B4;
 }
 
 /* ---- Black & white monochrome ---- */
