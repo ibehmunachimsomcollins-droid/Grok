@@ -41,9 +41,10 @@ function statusLabel(status: string | null | undefined): string {
 
 /**
  * The chat header: hamburger (opens the shell drawer) + agent identity +
- * status, with the options menu (search / history / rename / delete) kept in
- * the three-dot button. The model selector is intentionally absent — the
- * model is backend-configured (GROK_MODEL), never a frontend control.
+ * status + a compact one-tap New chat + the options menu (search / history /
+ * rename / delete) behind the three-dot button. The model selector is
+ * intentionally absent — the model is backend-configured (GROK_MODEL),
+ * never a frontend control.
  */
 export function NexusChatHeader({ agent, issue, ensureIssue, onOpenMenu }: Props) {
   const { pushToast } = useToastActions();
@@ -150,6 +151,16 @@ export function NexusChatHeader({ agent, issue, ensureIssue, onOpenMenu }: Props
         <span className="nexus-status-label">{statusLabel(agent.status)}</span>
       </div>
       <div className="nexus-chat-header-actions">
+        <button
+          type="button"
+          className="nexus-new-chat-button"
+          title="Start a fresh conversation with this agent"
+          aria-label="Start a new chat"
+          disabled={startNewChat.isPending}
+          onClick={() => startNewChat.mutate()}
+        >
+          ＋
+        </button>
         <div ref={menuRef} style={{ position: "relative" }}>
           <button
             type="button"
