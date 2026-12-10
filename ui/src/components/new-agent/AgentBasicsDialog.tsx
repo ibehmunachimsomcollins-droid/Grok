@@ -257,9 +257,9 @@ export function AgentBasicsDialog({
                   onChange={(event) => setName(event.target.value)}
                   className="h-12 text-base"
                 />
-                <fieldset className="space-y-3 pt-3">
+                <fieldset className="space-y-3 pt-3" aria-label="Choose an appearance">
                   <div className="flex items-center justify-between gap-3">
-                    <legend className="text-sm font-medium">Choose an appearance</legend>
+                    <span className="text-sm font-medium">Choose an appearance</span>
                     <Button type="button" size="sm" variant="ghost" disabled={saving}
                       onClick={() => appearanceDraft.setAppearance(randomAgentAppearance())}>
                       <Shuffle className="size-3.5" /> Shuffle
