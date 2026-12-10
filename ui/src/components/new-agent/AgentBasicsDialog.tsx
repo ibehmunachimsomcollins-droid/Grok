@@ -5,7 +5,7 @@ import { AdapterMark } from "../AdapterMark";
 import { AgentAvatar } from "../AgentAvatar";
 import { AgentCharacter } from "../AgentCharacter";
 import { useEffect, useId, useRef, useState } from "react";
-import { AGENT_PALETTE_IDS, appearanceForPalette, randomAgentAppearance, type Agent, type AgentPaletteId } from "@paperclipai/shared";
+import { AGENT_PALETTE_IDS, appearanceForPalette, randomAgentAppearance, type Agent, type AgentAppearance, type AgentPaletteId } from "@paperclipai/shared";
 import { agentsApi } from "@/api/agents";
 import { buildNewAgentRuntimeConfig } from "@/lib/new-agent-runtime-config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,9 +38,7 @@ export type AgentBasics = {
 };
 export { AdapterMark } from "../AdapterMark";
 
-function AgentBasicsCharacter() {
-  const { selectedCompanyId } = useCompany();
-  const { appearance } = useAgentAppearanceDraft(`${selectedCompanyId}:new-agent`);
+function AgentBasicsCharacter({ appearance }: { appearance: AgentAppearance }) {
   return <AgentCharacter appearance={appearance} state="sleepy" muted size={256} className="size-48" trackingScope="page" />;
 }
 
@@ -228,7 +226,7 @@ export function AgentBasicsDialog({
         >
           <div className="flex min-h-0 flex-col gap-7 overflow-y-auto px-6 pb-8 sm:px-10">
             <div className="flex flex-col items-center gap-4 text-center">
-              {open && <AgentBasicsCharacter />}
+              {open && <AgentBasicsCharacter appearance={appearanceDraft.appearance} />}
               <div className="space-y-2">
                 <DialogTitle className="text-3xl font-semibold tracking-tight">
                   {step === "name"
