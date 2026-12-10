@@ -377,6 +377,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const { selectedCompanyId } = useCompany();
   const queryClient = useQueryClient();
   const environmentVariablesEditorRef = useRef<EnvironmentVariablesEditorHandle | null>(null);
+  const avatarUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const [appearanceUploadError, setAppearanceUploadError] = useState<string | null>(null);
 
   // Sync disabled adapter types from server so dropdown filters them out.
   const disabledTypes = useDisabledAdaptersSync();
@@ -1713,11 +1715,44 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                         <p className="text-sm font-medium">{current.paletteId.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ")}</p>
                         <p className="text-xs text-muted-foreground">Preview updates as you choose.</p>
                       </div>
-                      <Button type="button" size="sm" variant="outline"
-                        onClick={() => mark("identity", "appearance", randomAgentAppearance())}>
-                        <Shuffle className="size-3.5" /> Shuffle
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline"
+                          onClick={() => mark("identity", "appearance", randomAgentAppearance())}>
+                          <Shuffle className="size-3.5" /> Shuffle
+                        </Button>
+                        <Button type="button" size="sm" variant="outline"
+                          disabled={uploadMarkdownImage.isPending}
+                          onClick={() => avatarUploadInputRef.current?.click()}>
+                          {uploadMarkdownImage.isPending ? "Uploading…" : "Upload image"}
+                        </Button>
+                        {current.customAvatarAssetId && (
+                          <Button type="button" size="sm" variant="ghost"
+                            onClick={() => mark("identity", "appearance", appearanceForPalette(current.paletteId))}>
+                            Reset image
+                          </Button>
+                        )}
+                      </div>
+                      <input ref={avatarUploadInputRef} type="file" accept="image/png,image/jpeg,image/webp"
+                        className="sr-only" aria-label="Upload agent avatar"
+                        onChange={async (event) => {
+                          const file = event.currentTarget.files?.[0];
+                          event.currentTarget.value = "";
+                          if (!file || !selectedCompanyId) return;
+                          setAppearanceUploadError(null);
+                          try {
+                            const uploaded = await uploadMarkdownImage.mutateAsync({
+                              file, namespace: `agent-avatar-${props.agent.id}`,
+                            });
+                            mark("identity", "appearance", {
+                              ...resolveAgentAppearance(eff("identity", "appearance", props.agent.appearance ?? null), props.agent.id),
+                              customAvatarAssetId: uploaded.assetId,
+                            });
+                          } catch (cause) {
+                            setAppearanceUploadError(cause instanceof Error ? cause.message : "Could not upload avatar image.");
+                          }
+                        }} />
                     </div>
+                    {appearanceUploadError && <p role="alert" className="text-xs text-destructive">{appearanceUploadError}</p>}
                     <div className="grid grid-cols-6 gap-2 sm:grid-cols-9" role="radiogroup" aria-label="Agent appearance">
                       {AGENT_PALETTE_IDS.map((paletteId: AgentPaletteId) => {
                         const selected = current.paletteId === paletteId;
