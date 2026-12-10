@@ -8,7 +8,7 @@ import { flushSync } from "react-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Agent, Environment, UserSecretDefinition } from "@paperclipai/shared";
-import { getEnvironmentCapabilities } from "@paperclipai/shared";
+import { getEnvironmentCapabilities, appearanceForPalette } from "@paperclipai/shared";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "../context/ToastContext";
 import { AgentConfigForm, AdapterLoginPanel, ModelDropdown, subtractPersistedOverlay, type AdapterLoginDescriptor } from "./AgentConfigForm";
@@ -1204,6 +1204,20 @@ describe("AgentConfigForm environment selector", () => {
     roots = [];
     document.body.innerHTML = "";
     vi.clearAllMocks();
+  });
+
+  it("edits and saves an agent's palette appearance through the identity section", async () => {
+    const result = await renderForm([]);
+    roots.push(result.root);
+    const palette = result.container.querySelector<HTMLInputElement>(
+      'input[name="agent-appearance-agent-1"][value="deep-tide"]',
+    );
+    expect(palette).toBeTruthy();
+    await clickElement(palette);
+    await clickByText(result.container, "Save");
+    expect(result.onSave).toHaveBeenCalledWith(expect.objectContaining({
+      appearance: appearanceForPalette("deep-tide"),
+    }));
   });
 
   it.each([false, true])("uses Grok connection verification without native controls (compact: %s)", async compactTestFeedback => {

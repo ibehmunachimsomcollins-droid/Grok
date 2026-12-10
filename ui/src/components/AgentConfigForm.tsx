@@ -27,7 +27,7 @@ import type {
   EnvSecretRefBinding,
   Environment,
 } from "@paperclipai/shared";
-import { AGENT_DEFAULT_MAX_CONCURRENT_RUNS, supportedEnvironmentDriversForAdapter, isValidBrowserCode, ADAPTER_AUTH_MISSING_CHECK_CODE } from "@paperclipai/shared";
+import { AGENT_DEFAULT_MAX_CONCURRENT_RUNS, supportedEnvironmentDriversForAdapter, isValidBrowserCode, ADAPTER_AUTH_MISSING_CHECK_CODE, AGENT_PALETTE_IDS, appearanceForPalette, randomAgentAppearance, resolveAgentAppearance, type AgentPaletteId } from "@paperclipai/shared";
 import type { AdapterModel } from "../api/agents";
 import { agentsApi } from "../api/agents";
 import { ApiError } from "../api/client";
@@ -50,7 +50,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, SelectPopover } from "@/components/ui/select";
 import { AdapterMark } from "./AdapterMark";
-import { FolderOpen, Heart, X, Copy, Check, ExternalLink, Loader2, TriangleAlert, Bug } from "lucide-react";
+import { AgentAvatar } from "./AgentAvatar";
+import { FolderOpen, Heart, X, Copy, Check, ExternalLink, Loader2, TriangleAlert, Bug, Shuffle } from "lucide-react";
 import { asBoolean, asFiniteNumber, asObject, cn } from "../lib/utils";
 import { copyTextToClipboard } from "../lib/clipboard";
 import {
@@ -376,6 +377,8 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
   const { selectedCompanyId } = useCompany();
   const queryClient = useQueryClient();
   const environmentVariablesEditorRef = useRef<EnvironmentVariablesEditorHandle | null>(null);
+  const avatarUploadInputRef = useRef<HTMLInputElement | null>(null);
+  const [appearanceUploadError, setAppearanceUploadError] = useState<string | null>(null);
 
   // Sync disabled adapter types from server so dropdown filters them out.
   const disabledTypes = useDisabledAdaptersSync();
@@ -1697,6 +1700,82 @@ export function AgentConfigForm(props: AgentConfigFormProps) {
                 className={inputClass}
                 placeholder="Agent name"
               />
+            </Field>
+            <Field label="Appearance" hint="Choose the visual identity shown across agent cards, chat, and the org chart.">
+              {(() => {
+                const current = resolveAgentAppearance(
+                  eff("identity", "appearance", props.agent.appearance ?? null),
+                  props.agent.id,
+                );
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <AgentAvatar appearance={current} size={48} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium">{current.paletteId.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ")}</p>
+                        <p className="text-xs text-muted-foreground">Preview updates as you choose.</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline"
+                          onClick={() => mark("identity", "appearance", randomAgentAppearance())}>
+                          <Shuffle className="size-3.5" /> Shuffle
+                        </Button>
+                        <Button type="button" size="sm" variant="outline"
+                          disabled={uploadMarkdownImage.isPending}
+                          onClick={() => avatarUploadInputRef.current?.click()}>
+                          {uploadMarkdownImage.isPending ? "Uploading…" : "Upload image"}
+                        </Button>
+                        {current.customAvatarAssetId && (
+                          <Button type="button" size="sm" variant="ghost"
+                            onClick={() => mark("identity", "appearance", appearanceForPalette(current.paletteId))}>
+                            Reset image
+                          </Button>
+                        )}
+                      </div>
+                      <input ref={avatarUploadInputRef} type="file" accept="image/png,image/jpeg,image/webp"
+                        className="sr-only" aria-label="Upload agent avatar"
+                        onChange={async (event) => {
+                          const file = event.currentTarget.files?.[0];
+                          event.currentTarget.value = "";
+                          if (!file || !selectedCompanyId) return;
+                          setAppearanceUploadError(null);
+                          try {
+                            const uploaded = await uploadMarkdownImage.mutateAsync({
+                              file, namespace: `agent-avatar-${props.agent.id}`,
+                            });
+                            mark("identity", "appearance", {
+                              ...resolveAgentAppearance(eff("identity", "appearance", props.agent.appearance ?? null), props.agent.id),
+                              customAvatarAssetId: uploaded.assetId,
+                            });
+                          } catch (cause) {
+                            setAppearanceUploadError(cause instanceof Error ? cause.message : "Could not upload avatar image.");
+                          }
+                        }} />
+                    </div>
+                    {appearanceUploadError && <p role="alert" className="text-xs text-destructive">{appearanceUploadError}</p>}
+                    <div className="grid grid-cols-6 gap-2 sm:grid-cols-9" role="radiogroup" aria-label="Agent appearance">
+                      {AGENT_PALETTE_IDS.map((paletteId: AgentPaletteId) => {
+                        const selected = current.paletteId === paletteId;
+                        const label = paletteId.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ");
+                        return (
+                          <label key={paletteId} className="group flex cursor-pointer flex-col items-center gap-1.5">
+                            <input type="radio" name={`agent-appearance-${props.agent.id}`} value={paletteId}
+                              checked={selected}
+                              onChange={() => mark("identity", "appearance", appearanceForPalette(paletteId))}
+                              aria-label={label} className="peer sr-only" />
+                            <span className={cn("flex size-11 items-center justify-center rounded-xl border bg-card transition",
+                              selected ? "border-foreground ring-2 ring-ring ring-offset-2 ring-offset-background" : "border-border group-hover:border-foreground/40",
+                              "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ring")}>
+                              <AgentAvatar appearance={appearanceForPalette(paletteId)} size={40} />
+                            </span>
+                            <span className="max-w-full truncate text-[10px] text-muted-foreground">{label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
             </Field>
             <Field label="Title" hint={help.title}>
               <DraftInput

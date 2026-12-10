@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { agentAppearanceSchema, randomAgentAppearance } from "@paperclipai/shared";
+import { agentAppearanceSchema, randomAgentAppearance, type AgentAppearance } from "@paperclipai/shared";
 
 /** Non-secret visual identity, retained across navigation and company changes. */
 export function useAgentAppearanceDraft(draftKey: string) {
@@ -15,5 +15,15 @@ export function useAgentAppearanceDraft(draftKey: string) {
   }
   const [draft, setDraft] = useState(() => ({ key, appearance: readDraft() }));
   if (draft.key !== key) setDraft({ key, appearance: readDraft() });
-  return { appearance: draft.appearance, clear() { try { sessionStorage.removeItem(key); } catch { /* Best effort. */ } } };
+
+  function setAppearance(appearance: AgentAppearance) {
+    setDraft({ key, appearance });
+    try { sessionStorage.setItem(key, JSON.stringify(appearance)); } catch { /* In-memory draft still works. */ }
+  }
+
+  return {
+    appearance: draft.appearance,
+    setAppearance,
+    clear() { try { sessionStorage.removeItem(key); } catch { /* Best effort. */ } },
+  };
 }

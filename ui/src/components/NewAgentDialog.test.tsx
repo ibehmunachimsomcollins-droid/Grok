@@ -89,7 +89,7 @@ afterEach(async () => {
   container.remove();
 });
 async function name(value = "Ada & Co") {
-  const input = document.querySelector("input")!;
+  const input = document.querySelector<HTMLInputElement>('input[placeholder="e.g. Darnold"]')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
@@ -99,6 +99,18 @@ async function name(value = "Ada & Co") {
   });
   await click("Choose adapter");
 }
+it("lets the user choose an agent appearance before saving the setup draft", async () => {
+  const palette = document.querySelector<HTMLInputElement>('input[name="agent-appearance"][value="deep-tide"]');
+  expect(palette).toBeTruthy();
+  await act(async () => palette!.click());
+  await name("Orbit");
+  expect(agents.create.mock.calls[0][1].appearance).toMatchObject({
+    schemaVersion: 1,
+    characterVersion: "cap-v1",
+    paletteId: "deep-tide",
+  });
+});
+
 it("requires a name and an enabled adapter before navigating", async () => {
   await click("Choose adapter");
   expect(document.body.textContent).toContain("Agent name");
