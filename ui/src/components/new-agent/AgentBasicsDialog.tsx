@@ -2,13 +2,14 @@ import { useCompany } from "@/context/CompanyContext";
 import { PAPERCLIP_RUNNER_ACPX_PROFILES } from "@paperclipai/adapter-utils";
 import { useAgentAppearanceDraft } from "@/hooks/useAgentAppearanceDraft";
 import { AdapterMark } from "../AdapterMark";
+import { AgentAvatar } from "../AgentAvatar";
 import { AgentCharacter } from "../AgentCharacter";
 import { useEffect, useId, useRef, useState } from "react";
-import type { Agent } from "@paperclipai/shared";
+import { AGENT_PALETTE_IDS, appearanceForPalette, randomAgentAppearance, type Agent, type AgentPaletteId } from "@paperclipai/shared";
 import { agentsApi } from "@/api/agents";
 import { buildNewAgentRuntimeConfig } from "@/lib/new-agent-runtime-config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Shuffle } from "lucide-react";
 import { adaptersApi } from "@/api/adapters";
 import { instanceSettingsApi } from "@/api/instanceSettings";
 import { useCloudInstance } from "@/hooks/useCloudInstance";
@@ -256,6 +257,35 @@ export function AgentBasicsDialog({
                   onChange={(event) => setName(event.target.value)}
                   className="h-12 text-base"
                 />
+                <fieldset className="space-y-3 pt-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <legend className="text-sm font-medium">Choose an appearance</legend>
+                    <Button type="button" size="sm" variant="ghost" disabled={saving}
+                      onClick={() => appearanceDraft.setAppearance(randomAgentAppearance())}>
+                      <Shuffle className="size-3.5" /> Shuffle
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-6 gap-2 sm:grid-cols-9" role="radiogroup" aria-label="Agent appearance">
+                    {AGENT_PALETTE_IDS.map((paletteId: AgentPaletteId) => {
+                      const selected = appearanceDraft.appearance.paletteId === paletteId;
+                      const label = paletteId.split("-").map(word => word[0].toUpperCase() + word.slice(1)).join(" ");
+                      return (
+                        <label key={paletteId} className="group flex cursor-pointer flex-col items-center gap-1.5">
+                          <input type="radio" name="agent-appearance" value={paletteId}
+                            checked={selected} disabled={saving}
+                            onChange={() => appearanceDraft.setAppearance(appearanceForPalette(paletteId))}
+                            aria-label={label} className="peer sr-only" />
+                          <span className={cn("flex size-12 items-center justify-center rounded-xl border bg-card transition",
+                            selected ? "border-foreground ring-2 ring-ring ring-offset-2 ring-offset-background" : "border-border group-hover:border-foreground/40",
+                            "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ring")}>
+                            <AgentAvatar appearance={appearanceForPalette(paletteId)} size={40} />
+                          </span>
+                          <span className="max-w-full truncate text-[10px] text-muted-foreground">{label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
                 {onInvite && (
                   <Button
                     type="button"
