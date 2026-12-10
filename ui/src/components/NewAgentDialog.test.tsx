@@ -89,7 +89,7 @@ afterEach(async () => {
   container.remove();
 });
 async function name(value = "Ada & Co") {
-  const input = document.querySelector("input")!;
+  const input = document.querySelector<HTMLInputElement>('input[placeholder="e.g. Darnold"]')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
